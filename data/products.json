@@ -279,21 +279,7 @@
     "_catalogSource": "000037.json"
   },
   {
-    "name": "Pantalon Punk",
-    "brand": "Sin marca",
-    "gender": "Mujer",
-    "category": "Pantalones",
-    "price": 56.82,
-    "image": "assets/Untitled_-_2025-12-07T030638.517.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D977771182851&affcode=doppelfit",
-    "date": "2026-10-16",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-16 003756.png",
-      "assets/Captura de pantalla 2026-10-16 003822.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2000-01-01T00:00:38",
-    "_catalogSource": "000038.json"
+    "_retired": true
   },
   {
     "name": "Pantalon Vintage",
