@@ -2351,37 +2351,10 @@
     "_catalogSource": "2026-10-27-00-07-38-collar-en-forma-de-corazon.json"
   },
   {
-    "name": "Camiseta hellstar",
-    "brand": "Hellstar",
-    "gender": "Hombre",
-    "category": "Camisetas",
-    "price": 22.51,
-    "image": "assets/Captura de pantalla 2026-10-27 001446.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D820879341871&affcode=doppelfit",
-    "date": "2026-10-27",
-    "createdAt": "2026-10-27T00:14:00",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-27 001531.png",
-      "assets/Captura de pantalla 2026-10-27 001605.png"
-    ],
-    "reviewed": true,
-    "_catalogSource": "2026-10-27-00-18-04-camiseta-hellstar.json"
+    "_retired": true
   },
   {
-    "name": "Camiseta Hellstar",
-    "brand": "Hellstar",
-    "gender": "Hombre",
-    "category": "Camisetas",
-    "price": 22.51,
-    "image": "assets/Captura de pantalla 2026-10-27 001852.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D820879341871&affcode=doppelfit",
-    "date": "2026-10-27",
-    "createdAt": "2026-10-27T00:18:00",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-27 002013.png"
-    ],
-    "reviewed": true,
-    "_catalogSource": "2026-10-27-00-21-00-camiseta-hellstar.json"
+    "_retired": true
   },
   {
     "name": "Pasamontañas Hellstar",
