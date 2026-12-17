@@ -1,4 +1,3 @@
-
 const cats=["Camisetas","Chaquetas","Sudaderas","Pantalones","Conjuntos","Zapatillas","Botas y botines","Zapatos y tacones","Sandalias y chanclas","Bolsos","Joyería","Accesorios","Relojes","Maletas y equipaje"];
 const lifestyleCats=["Peluches","Figuras","Juguetes y coleccionables","Decoración","Hogar & Bienestar"];
 const featured=["Juicy Couture","Victoria's Secret","Rick Owens","Chrome Hearts","Miu Miu","Balenciaga","Nike","Vivienne Westwood"];
@@ -6,6 +5,7 @@ const palette={Negro:"#151515",Blanco:"#fff",Rosa:"#f28cbd",Rojo:"#ba2d3e",Azul:
 
 let products=[],brands=[],cat="",gender="",color="";
 let visitasPorProducto={};
+let catalogError=false;
 
 const SUPABASE_STATS_URL="https://vrydzhkdofhmgkjpwywu.supabase.co/rest/v1/rpc/cngirl_public_views";
 const SUPABASE_PUBLIC_KEY="sb_publishable_lf6NPiYEJqdvsW8PU1_VOA_nGuOinYb";
@@ -49,7 +49,8 @@ async function cargarVisitas(){
 function makeButton(label,active,fn){
  const b=document.createElement("button");
  b.type="button";
- b.textContent=label;
+ b.textContent=t(label);
+ b.setAttribute("aria-pressed",String(active));
  b.className=active?"active":"";
  b.onclick=fn;
  return b;
@@ -57,6 +58,7 @@ function makeButton(label,active,fn){
 
 // FILTROS
 function filters(){
+ renderQuickCategories();
  el("categories").replaceChildren();
 
  ["Todas",...cats].forEach(c=>{
@@ -70,8 +72,8 @@ function filters(){
  });
 
  const titulo=document.createElement("div");
- titulo.textContent="🎀 Lifestyle & Coleccionables";
- titulo.style.cssText="font-weight:700;margin:14px 0 7px;color:#a54c7e";
+ titulo.textContent="🎀 "+t("Lifestyle & Coleccionables");
+ titulo.style.cssText="font-weight:700;margin:14px 0 7px;color:#f0a3c6;width:100%";
  el("categories").append(titulo);
 
  lifestyleCats.forEach(c=>{
@@ -111,8 +113,8 @@ function filters(){
  Object.entries(palette).forEach(([name,hex])=>{
   const b=document.createElement("button");
   b.type="button";
-  b.title=name;
-  b.setAttribute("aria-label",name);
+  b.title=t(name);
+  b.setAttribute("aria-label",t(name));
   b.setAttribute("aria-pressed",String(color===name));
   b.className="color-dot"+(color===name?" active":"");
   b.style.setProperty("--swatch",hex);
@@ -148,7 +150,7 @@ function updateBrandOptions(){
  const select=el("brand");
  const selected=select.value;
 
- select.replaceChildren(new Option("Todas las marcas",""));
+ select.replaceChildren(new Option(t("Todas las marcas"),""));
 
  brands
   .filter(b=>
@@ -157,6 +159,7 @@ function updateBrandOptions(){
   )
   .forEach(b=>select.add(new Option(b,b)));
 
+ if(selected&&!Array.from(select.options).some(o=>o.value===selected))select.add(new Option(selected,selected));
  select.value=selected;
 }
 
@@ -192,6 +195,7 @@ function coincideBusqueda(p,q){
   p.name,
   p.brand,
   p.category,
+  t(p.category),
   ...marcasAdicionales
  ];
 
@@ -254,6 +258,7 @@ function render(){
    &&coincideBusqueda(p,q);
  });
 
+ arr=arr.filter(p=>/^https?:\/\//.test(p.url||""));
  const sort=el("sort").value;
 
  arr.sort((a,b)=>
@@ -266,7 +271,7 @@ function render(){
    :String(b.date||"").localeCompare(String(a.date||""))
  );
 
- el("count").textContent=arr.length+" productos";
+ el("count").textContent=arr.length.toLocaleString(currentLanguage)+" "+t(arr.length===1?"producto":"productos");
 
  const box=el("products");
  box.replaceChildren();
@@ -275,9 +280,9 @@ function render(){
   const div=document.createElement("div");
   div.className="empty";
 
-  div.textContent=products.length
-   ?"No encontramos productos con esos filtros ♡"
-   :"Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.";
+  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):products.length
+   ?t("No encontramos productos con esos filtros ♡")
+   :t("Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.");
 
   box.append(div);
  }
@@ -293,7 +298,7 @@ function render(){
 
   const img=document.createElement("img");
   img.src=(p.image||"").replace(/^\/assets\//,"assets/");
-  img.alt=p.name||"Producto";
+  img.alt=p.name||t("Producto");
   img.loading="lazy";
 
   const info=document.createElement("div");
@@ -307,23 +312,23 @@ function render(){
   name.textContent=p.name||"";
 
   const price=document.createElement("strong");
-  price.textContent=Number(p.price).toLocaleString("es-ES",{
+  price.textContent=Number(p.price).toLocaleString(currentLanguage,{
    style:"currency",
    currency:"EUR"
   });
 
   const link=document.createElement("span");
   link.className="link";
-  link.textContent="VER FOTOS Y PRODUCTO ↗";
+  link.textContent=t("Ver fotos y producto")+" ↗";
 
   // CONTADOR DE VISITAS
   const contador=document.createElement("span");
   contador.className="cngirl-views";
-  contador.setAttribute("aria-label","Visitas del producto");
+  contador.setAttribute("aria-label",t("Visitas del producto"));
 
   contador.textContent=
    "👁️ "+(visitasPorProducto[String(id)]||0)
-    .toLocaleString("es-ES");
+    .toLocaleString(currentLanguage);
 
   contador.style.display="inline-block";
   contador.style.marginTop="9px";
@@ -341,8 +346,8 @@ function render(){
 async function init(){
  try{
   const [loadedBrands,loadedProducts]=await Promise.all([
-   fetch("data/brands.json").then(x=>x.json()),
-   fetch("data/products.json").then(x=>x.json())
+   fetch("data/brands.json").then(x=>{if(!x.ok)throw Error(x.status);return x.json()}),
+   fetch("data/products.json").then(x=>{if(!x.ok)throw Error(x.status);return x.json()})
   ]);
 
   brands=Array.isArray(loadedBrands)?loadedBrands:[];
@@ -376,8 +381,8 @@ async function init(){
 
  }catch(e){
   console.error("Error al cargar el catálogo:",e);
-  el("products").textContent=
-   "Error al cargar el catálogo. Abre la web desde GitHub Pages.";
+  catalogError=true;
+  render();
  }
 }
 
@@ -429,9 +434,26 @@ el("clear").onclick=()=>{
 };
 
 // PANEL DE FILTROS
+let previousPanelFocus=null;
+const mobileLayout=window.matchMedia("(max-width:760px)");
 function panel(open){
+ if(open&&!mobileLayout.matches){el("filter-panel").scrollIntoView({block:"start"});return;}
+ const wasOpen=el("filter-panel").classList.contains("open");
+ if(open&&!wasOpen)previousPanelFocus=document.activeElement;
+ if(open)menu(false);
  el("filter-panel").classList.toggle("open",open);
  el("toggle-filters").setAttribute("aria-expanded",String(open));
+ el("filter-backdrop").hidden=!open;
+ document.body.classList.toggle("filter-open",open);
+ if(open){
+  el("filter-panel").setAttribute("role","dialog");
+  el("filter-panel").setAttribute("aria-modal","true");
+  el("close-filters").focus();
+ }else{
+  el("filter-panel").removeAttribute("role");
+  el("filter-panel").removeAttribute("aria-modal");
+  if(wasOpen&&previousPanelFocus&&mobileLayout.matches)previousPanelFocus.focus();
+ }
 }
 
 el("toggle-filters").onclick=()=>{
@@ -441,5 +463,244 @@ el("toggle-filters").onclick=()=>{
 el("close-filters").onclick=()=>panel(false);
 el("apply-filters").onclick=()=>panel(false);
 
-// ARRANCAR WEB
+
+
+// Idiomas incluidos: ES, EN, CA, FR, IT, PT, DE. Los valores del catálogo
+// siguen en español; solo cambian las etiquetas visibles.
+const columns=["en","ca","fr","it","pt","de"];
+const rows=[
+["Inicio","Home","Inici","Accueil","Home","Início","Start"],
+["Categorías","Categories","Categories","Catégories","Categorie","Categorias","Kategorien"],
+["Marcas","Brands","Marques","Marques","Brand","Marcas","Marken"],
+["Novedades","New in","Novetats","Nouveautés","Novità","Novidades","Neuheiten"],
+["Tutorial","Tutorial","Tutorial","Tutoriel","Tutorial","Tutorial","Anleitung"],
+["Buscar","Search","Cerca","Rechercher","Cerca","Pesquisar","Suche"],
+["Buscar productos y marcas...","Search products and brands...","Cerca productes i marques...","Rechercher produits et marques...","Cerca prodotti e brand...","Pesquisar produtos e marcas...","Produkte und Marken suchen..."],
+["Buscar productos, marcas...","Search products, brands...","Cerca productes, marques...","Rechercher produits, marques...","Cerca prodotti, brand...","Pesquisar produtos, marcas...","Produkte, Marken suchen..."],
+["Buscar productos y marcas","Search products and brands","Cerca productes i marques","Rechercher produits et marques","Cerca prodotti e brand","Pesquisar produtos e marcas","Produkte und Marken suchen"],
+["Buscar productos","Search products","Cerca productes","Rechercher des produits","Cerca prodotti","Pesquisar produtos","Produkte suchen"],
+["Idioma","Language","Idioma","Langue","Lingua","Idioma","Sprache"],
+["Ir al catálogo","Go to catalog","Ves al catàleg","Voir le catalogue","Vai al catalogo","Ver catálogo","Zum Katalog"],
+["Menú","Menu","Menú","Menu","Menu","Menu","Menü"],
+["Filtros","Filters","Filtres","Filtres","Filtri","Filtros","Filter"],
+["Filtros del catálogo","Catalog filters","Filtres del catàleg","Filtres du catalogue","Filtri del catalogo","Filtros do catálogo","Katalogfilter"],
+["Filtrar","Filter","Filtra","Filtrer","Filtra","Filtrar","Filtern"],
+["Cerrar filtros","Close filters","Tanca els filtres","Fermer les filtres","Chiudi filtri","Fechar filtros","Filter schließen"],
+["Género","Gender","Gènere","Genre","Genere","Género","Geschlecht"],
+["Filtrar por género","Filter by gender","Filtra per gènere","Filtrer par genre","Filtra per genere","Filtrar por género","Nach Geschlecht filtern"],
+["Categoría","Category","Categoria","Catégorie","Categoria","Categoria","Kategorie"],
+["Filtrar por categoría","Filter by category","Filtra per categoria","Filtrer par catégorie","Filtra per categoria","Filtrar por categoria","Nach Kategorie filtern"],
+["Marca","Brand","Marca","Marque","Brand","Marca","Marke"],
+["Buscar una marca...","Search for a brand...","Cerca una marca...","Rechercher une marque...","Cerca un brand...","Pesquisar uma marca...","Marke suchen..."],
+["Buscar una marca","Search for a brand","Cerca una marca","Rechercher une marque","Cerca un brand","Pesquisar uma marca","Marke suchen"],
+["Filtrar por marca","Filter by brand","Filtra per marca","Filtrer par marque","Filtra per brand","Filtrar por marca","Nach Marke filtern"],
+["Todas las marcas","All brands","Totes les marques","Toutes les marques","Tutti i brand","Todas as marcas","Alle Marken"],
+["Color","Colour","Color","Couleur","Colore","Cor","Farbe"],
+["Filtrar por color","Filter by colour","Filtra per color","Filtrer par couleur","Filtra per colore","Filtrar por cor","Nach Farbe filtern"],
+["Ordenar por","Sort by","Ordena per","Trier par","Ordina per","Ordenar por","Sortieren nach"],
+["Ordenar productos","Sort products","Ordena els productes","Trier les produits","Ordina prodotti","Ordenar produtos","Produkte sortieren"],
+["Más recientes","Newest","Més recents","Plus récents","Più recenti","Mais recentes","Neueste"],
+["Precio: menor a mayor","Price: low to high","Preu: de menor a major","Prix : croissant","Prezzo: crescente","Preço: crescente","Preis: aufsteigend"],
+["Precio: mayor a menor","Price: high to low","Preu: de major a menor","Prix : décroissant","Prezzo: decrescente","Preço: decrescente","Preis: absteigend"],
+["Nombre: A-Z","Name: A-Z","Nom: A-Z","Nom : A-Z","Nome: A-Z","Nome: A-Z","Name: A-Z"],
+["Limpiar filtros","Clear filters","Neteja filtres","Effacer les filtres","Cancella filtri","Limpar filtros","Filter zurücksetzen"],
+["Ver productos","Show products","Mostra productes","Voir les produits","Mostra prodotti","Ver produtos","Produkte anzeigen"],
+["Marcas populares","Popular brands","Marques populars","Marques populaires","Brand popolari","Marcas populares","Beliebte Marken"],
+["Ver todas las marcas","View all brands","Mostra totes les marques","Voir toutes les marques","Vedi tutti i brand","Ver todas as marcas","Alle Marken anzeigen"],
+["CNgirl reúne enlaces de compra externos. Haz clic en cualquier producto para visitar su tienda. Los precios pueden variar.","CNgirl brings together external shopping links. Click any product to visit its store. Prices may vary.","CNgirl reuneix enllaços de compra externs. Fes clic en un producte per visitar-ne la botiga. Els preus poden variar.","CNgirl rassemble des liens d'achat externes. Cliquez sur un produit pour visiter sa boutique. Les prix peuvent varier.","CNgirl raccoglie link di acquisto esterni. Clicca su un prodotto per visitare il negozio. I prezzi possono variare.","CNgirl reúne links de compra externos. Clique num produto para visitar a loja. Os preços podem variar.","CNgirl sammelt externe Kauflinks. Klicke auf ein Produkt, um den Shop zu besuchen. Preise können variieren."],
+["Directorio independiente. No afiliado oficialmente a las marcas.","Independent directory. Not officially affiliated with the brands.","Directori independent. Sense afiliació oficial amb les marques.","Annuaire indépendant. Non affilié officiellement aux marques.","Directory indipendente. Non affiliata ufficialmente ai brand.","Diretório independente. Sem afiliação oficial às marcas.","Unabhängiges Verzeichnis. Keine offizielle Verbindung zu den Marken."],
+["Navegación rápida","Quick navigation","Navegació ràpida","Navigation rapide","Navigazione rapida","Navegação rápida","Schnellnavigation"],
+["Todas","All","Totes","Toutes","Tutte","Todas","Alle"],
+["Todos","All","Tots","Tous","Tutti","Todos","Alle"],
+["Mujer","Women","Dona","Femme","Donna","Mulher","Damen"],
+["Hombre","Men","Home","Homme","Uomo","Homem","Herren"],
+["Camisetas","T-shirts","Samarretes","T-shirts","Magliette","Camisetas","T-Shirts"],
+["Chaquetas","Jackets","Jaquetes","Vestes","Giacche","Casacos","Jacken"],
+["Sudaderas","Hoodies & sweatshirts","Dessuadores","Sweats","Felpe","Sweatshirts","Hoodies & Pullover"],
+["Pantalones","Trousers","Pantalons","Pantalons","Pantaloni","Calças","Hosen"],
+["Conjuntos","Sets","Conjunts","Ensembles","Completi","Conjuntos","Sets"],
+["Zapatillas","Sneakers","Vambes","Baskets","Sneakers","Sapatilhas","Sneaker"],
+["Botas y botines","Boots & ankle boots","Botes i botins","Bottes et bottines","Stivali e stivaletti","Botas e botins","Stiefel & Stiefeletten"],
+["Zapatos y tacones","Shoes & heels","Sabates i talons","Chaussures et talons","Scarpe e tacchi","Sapatos e saltos","Schuhe & Absatzschuhe"],
+["Sandalias y chanclas","Sandals & flip-flops","Sandàlies i xancletes","Sandales et tongs","Sandali e infradito","Sandálias e chinelos","Sandalen & Flip-Flops"],
+["Bolsos","Bags","Bosses","Sacs","Borse","Bolsas","Taschen"],
+["Joyería","Jewellery","Joieria","Bijoux","Gioielli","Joias","Schmuck"],
+["Accesorios","Accessories","Accessoris","Accessoires","Accessori","Acessórios","Accessoires"],
+["Relojes","Watches","Rellotges","Montres","Orologi","Relógios","Uhren"],
+["Maletas y equipaje","Luggage","Maletes i equipatge","Bagages","Valigie e bagagli","Malas e bagagem","Gepäck"],
+["Lifestyle & Coleccionables","Lifestyle & collectibles","Lifestyle i col·leccionables","Lifestyle et objets de collection","Lifestyle e collezionabili","Lifestyle e colecionáveis","Lifestyle & Sammlerstücke"],
+["Peluches","Plush toys","Peluixos","Peluches","Peluche","Peluches","Plüschtiere"],
+["Figuras","Figures","Figures","Figurines","Action figure","Figuras","Figuren"],
+["Juguetes y coleccionables","Toys & collectibles","Joguines i col·leccionables","Jouets et objets de collection","Giocattoli e collezionabili","Brinquedos e colecionáveis","Spielzeug & Sammlerstücke"],
+["Decoración","Decor","Decoració","Décoration","Decorazioni","Decoração","Dekoration"],
+["Hogar & Bienestar","Home & wellness","Llar i benestar","Maison et bien-être","Casa e benessere","Casa e bem-estar","Wohnen & Wellness"],
+["Negro","Black","Negre","Noir","Nero","Preto","Schwarz"],
+["Blanco","White","Blanc","Blanc","Bianco","Branco","Weiß"],
+["Rosa","Pink","Rosa","Rose","Rosa","Rosa","Rosa"],
+["Rojo","Red","Vermell","Rouge","Rosso","Vermelho","Rot"],
+["Azul","Blue","Blau","Bleu","Blu","Azul","Blau"],
+["Marrón","Brown","Marró","Marron","Marrone","Castanho","Braun"],
+["Gris","Grey","Gris","Gris","Grigio","Cinzento","Grau"],
+["Verde","Green","Verd","Vert","Verde","Verde","Grün"],
+["Beige","Beige","Beix","Beige","Beige","Bege","Beige"],
+["Morado","Purple","Lila","Violet","Viola","Roxo","Lila"],
+["Amarillo","Yellow","Groc","Jaune","Giallo","Amarelo","Gelb"],
+["Naranja","Orange","Taronja","Orange","Arancione","Laranja","Orange"],
+["Dorado","Gold","Daurat","Doré","Oro","Dourado","Gold"],
+["Plateado","Silver","Platejat","Argenté","Argento","Prateado","Silber"],
+["producto","product","producte","produit","prodotto","produto","Produkt"],
+["productos","products","productes","produits","prodotti","produtos","Produkte"],
+["Producto","Product","Producte","Produit","Prodotto","Produto","Produkt"],
+["Ver fotos y producto","View photos & product","Veure fotos i producte","Voir photos et produit","Vedi foto e prodotto","Ver fotos e produto","Fotos & Produkt ansehen"],
+["Visitas del producto","Product views","Visites del producte","Vues du produit","Visualizzazioni prodotto","Visualizações do produto","Produktaufrufe"],
+["No encontramos productos con esos filtros ♡","No products match these filters ♡","No trobem productes amb aquests filtres ♡","Aucun produit ne correspond à ces filtres ♡","Nessun prodotto corrisponde ai filtri ♡","Nenhum produto corresponde aos filtros ♡","Keine Produkte für diese Filter ♡"],
+["Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.","Coming soon, your new favourites ♡ — We are preparing the first CNgirl finds.","Aviat, els teus nous preferits ♡ — Preparem les primeres troballes de CNgirl.","Bientôt vos nouveaux favoris ♡ — Nous préparons les premières trouvailles de CNgirl.","Presto i tuoi nuovi preferiti ♡ — Stiamo preparando le prime scoperte di CNgirl.","Em breve, os teus novos favoritos ♡ — Estamos a preparar os primeiros achados de CNgirl.","Bald deine neuen Favoriten ♡ — Wir bereiten die ersten CNgirl-Fundstücke vor."],
+["Error al cargar el catálogo. Abre la web desde GitHub Pages.","Could not load the catalog. Open the website via GitHub Pages.","Error en carregar el catàleg. Obre el web des de GitHub Pages.","Erreur de chargement du catalogue. Ouvrez le site via GitHub Pages.","Impossibile caricare il catalogo. Apri il sito da GitHub Pages.","Erro ao carregar o catálogo. Abre o site através do GitHub Pages.","Katalog konnte nicht geladen werden. Öffne die Website über GitHub Pages."],
+["¿Quieres traducir esta página?","Translate this page?","Vols traduir aquesta pàgina?","Traduire cette page ?","Vuoi tradurre questa pagina?","Queres traduzir esta página?","Diese Seite übersetzen?"],
+["Navega por CN Girl en tu idioma.","Browse CN Girl in your language.","Navega per CN Girl en el teu idioma.","Naviguez sur CN Girl dans votre langue.","Esplora CN Girl nella tua lingua.","Navega na CN Girl no teu idioma.","Entdecke CN Girl in deiner Sprache."],
+["Ahora no","Not now","Ara no","Pas maintenant","Non ora","Agora não","Jetzt nicht"],
+["Traducir","Translate","Tradueix","Traduire","Traduci","Traduzir","Übersetzen"],
+["Cerrar","Close","Tanca","Fermer","Chiudi","Fechar","Schließen"],
+["Más categorías","More categories","Més categories","Plus de catégories","Altre categorie","Mais categorias","Weitere Kategorien"]
+];
+const dictionary=Object.fromEntries(columns.map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]));
+const languageNames={es:"Español",en:"English",ca:"Català",fr:"Français",it:"Italiano",pt:"Português",de:"Deutsch",nl:"Nederlands",pl:"Polski",ro:"Română",sv:"Svenska",tr:"Türkçe",ar:"العربية",uk:"Українська",ru:"Русский",zh:"中文",ja:"日本語",ko:"한국어",hi:"हिन्दी",id:"Bahasa Indonesia",vi:"Tiếng Việt",th:"ไทย"};
+let currentLanguage="es",suggestedLanguage="es",languageRequest=0,statusTimer;
+const t=(key,lang=currentLanguage)=>dictionary[lang]?.[key]||key;
+const getPref=key=>{try{return localStorage.getItem("cngirl-language-"+key)}catch{return null}};
+const setPref=(key,value)=>{try{localStorage.setItem("cngirl-language-"+key,value)}catch{}};
+function showStatus(message,timeout=6000){
+ clearTimeout(statusTimer);el("language-status").textContent=message;el("language-status").hidden=false;
+ if(timeout)statusTimer=setTimeout(()=>{el("language-status").hidden=true},timeout);
+}
+function closeStatus(){clearTimeout(statusTimer);el("language-status").hidden=true}
+function applyLanguage(lang){
+ currentLanguage=lang;document.documentElement.lang=lang;
+ document.querySelectorAll("[data-i18n]").forEach(node=>node.textContent=t(node.dataset.i18n));
+ document.querySelectorAll("[data-placeholder]").forEach(node=>node.placeholder=t(node.dataset.placeholder));
+ document.querySelectorAll("[data-label]").forEach(node=>node.setAttribute("aria-label",t(node.dataset.label)));
+ el("language").value=lang;
+ updateBrandOptions();filters();render();
+}
+async function automaticDictionary(lang){
+ if(typeof globalThis.Translator==="undefined")throw Error("Browser translation API unavailable");
+ const options={sourceLanguage:"es",targetLanguage:lang};
+ const availability=await globalThis.Translator.availability(options);
+ if(availability==="unavailable")throw Error("Language unavailable");
+ const translator=await globalThis.Translator.create(options);
+ const next={};
+ try{
+  // Traducir solo etiquetas, nunca marcas, enlaces, precios o valores internos.
+  for(let i=0;i<rows.length;i+=4){
+   const part=rows.slice(i,i+4);
+   const values=await Promise.all(part.map(row=>translator.translate(row[0])));
+   part.forEach((row,j)=>next[row[0]]=values[j]);
+  }
+ }finally{translator.destroy?.()}
+ dictionary[lang]=next;
+ setPref("dictionary-"+lang,JSON.stringify(next));
+}
+async function selectLanguage(lang){
+ const request=++languageRequest;
+ el("translate-prompt").hidden=true;
+ closeStatus();
+ if(lang!=="es"&&!dictionary[lang]){
+  showStatus("Preparing translation… / Preparando traducción…",0);
+  try{await automaticDictionary(lang)}
+  catch(e){
+   if(request!==languageRequest)return;
+   el("language").value=currentLanguage;
+   showStatus("This language is unavailable here. Use your browser’s Translate page option. / Usa la opción Traducir página de tu navegador.",12000);
+   return;
+  }
+ }
+ if(request!==languageRequest)return;
+ closeStatus();applyLanguage(lang);setPref("selected",lang);
+}
+function initLanguage(){
+ const browser=(navigator.language||"es").toLowerCase().split("-")[0];
+ if(/^[a-z]{2,3}$/.test(browser)&&!languageNames[browser]){
+  try{languageNames[browser]=new Intl.DisplayNames([browser],{type:"language"}).of(browser)||browser.toUpperCase()}
+  catch{languageNames[browser]=browser.toUpperCase()}
+ }
+ Object.entries(languageNames).forEach(([code,name])=>{
+  const option=new Option(name,code);if(code!=="es"&&!columns.includes(code))option.textContent=name+" *";
+  el("language").add(option);
+ });
+ el("language").title="* Automatic translation depends on your browser / Depende del navegador";
+ el("language").addEventListener("change",()=>selectLanguage(el("language").value));
+ const saved=getPref("selected");
+ if(saved&&!dictionary[saved]&&saved!=="es"){
+  try{const cached=JSON.parse(getPref("dictionary-"+saved));if(cached&&rows.every(row=>typeof cached[row[0]]==="string"))dictionary[saved]=cached}catch{}
+ }
+ if(saved&&languageNames[saved]){
+  if(saved==="es"||dictionary[saved])applyLanguage(saved);
+  // Los idiomas que requieren descarga se activan al pulsar el aviso, no sin permiso.
+  else if(saved!=="es")suggestTranslation(saved);
+ }else if(browser!=="es"&&getPref("dismissed")!==browser)suggestTranslation(browser);
+}
+function suggestTranslation(lang){
+ if(!languageNames[lang])return;
+ suggestedLanguage=lang;
+ const copyLang=dictionary[lang]?lang:"en";
+ el("translate-title").textContent=t("¿Quieres traducir esta página?",copyLang);
+ el("translate-description").textContent=t("Navega por CN Girl en tu idioma.",copyLang)+" ("+languageNames[lang]+")";
+ el("translate-no").textContent=t("Ahora no",copyLang);
+ el("translate-yes").textContent=t("Traducir",copyLang);
+ el("translate-close").setAttribute("aria-label",t("Cerrar",copyLang));
+ el("translate-prompt").hidden=false;
+}
+function dismissTranslation(){
+ setPref("dismissed",suggestedLanguage);
+ el("translate-prompt").hidden=true;
+}
+el("translate-no").onclick=dismissTranslation;
+el("translate-close").onclick=dismissTranslation;
+el("translate-yes").onclick=()=>selectLanguage(suggestedLanguage);
+
+// Accesos rápidos móviles: las categorías corresponden al catálogo actual.
+const shortcutCategories=[["Camisetas","👕"],["Zapatillas","👟"],["Bolsos","👜"],["Joyería","◇"],["Sudaderas","♧"],["Accesorios","✧"],["Botas y botines","🥾"],["Más categorías","☷"]];
+function renderQuickCategories(){
+ const box=el("quick-categories");box.replaceChildren();
+ shortcutCategories.forEach(([label,icon])=>{
+  const b=document.createElement("button");b.type="button";
+  const mark=document.createElement("span");mark.textContent=icon;mark.setAttribute("aria-hidden","true");
+  const name=document.createElement("span");name.textContent=t(label);b.append(mark,name);
+  if(label===cat)b.classList.add("active");
+  if(label!=="Más categorías")b.setAttribute("aria-pressed",String(label===cat));
+  b.onclick=()=>{if(label==="Más categorías"){panel(true);return}cat=cat===label?"":label;filters();render();el("products").scrollIntoView({block:"start",behavior:"smooth"})};
+  box.append(b);
+ });
+}
+function menu(open){
+ el("main-nav").classList.toggle("open",open);
+ el("menu-toggle").setAttribute("aria-expanded",String(open));
+ el("menu-toggle").textContent=open?"✕":"☰";
+}
+el("menu-toggle").onclick=()=>menu(!el("main-nav").classList.contains("open"));
+el("main-nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu(false)));
+function focusSearch(){
+ menu(false);
+ el("catalogo").scrollIntoView({block:"start",behavior:"smooth"});
+ el("search").focus({preventScroll:true});
+}
+el("mobile-search-link").onclick=focusSearch;
+el("bottom-search").onclick=focusSearch;
+el("bottom-filters").onclick=()=>panel(true);
+el("filter-backdrop").onclick=()=>panel(false);
+mobileLayout.addEventListener("change",()=>{panel(false);menu(false)});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  if(el("filter-panel").classList.contains("open"))panel(false);
+  else if(el("main-nav").classList.contains("open")){menu(false);el("menu-toggle").focus()}
+  else if(!el("translate-prompt").hidden)dismissTranslation();
+ }
+ if(event.key==="Tab"&&el("filter-panel").classList.contains("open")){
+  const nodes=[...el("filter-panel").querySelectorAll("button,input,select,a[href]")].filter(node=>!node.disabled&&node.getClientRects().length);
+  if(!nodes.length)return;
+  if(event.shiftKey&&document.activeElement===nodes[0]){event.preventDefault();nodes.at(-1).focus()}
+  else if(!event.shiftKey&&document.activeElement===nodes.at(-1)){event.preventDefault();nodes[0].focus()}
+ }
+});
+initLanguage();
 init();
