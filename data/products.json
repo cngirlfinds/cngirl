@@ -91,22 +91,7 @@
     "_catalogSource": "000004.json"
   },
   {
-    "name": "Balenciaga Strike",
-    "brand": "Balenciaga",
-    "gender": "Hombre",
-    "category": "Botas y botines",
-    "price": 166.22,
-    "image": "assets/open1831483949-1831483949-27e10000019dd2f2fd810a23b4de_1254_1254.jpg",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D1048429464127&affcode=doppelfit",
-    "date": "2026-10-15",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-24 220519.png",
-      "assets/Captura de pantalla 2026-10-15 010231.png",
-      "assets/Captura de pantalla 2026-10-15 010255.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2000-01-01T00:00:05",
-    "_catalogSource": "000005.json"
+    "_retired": true
   },
   {
     "name": "Rick Owens x Chrome Hearts",
@@ -150,42 +135,10 @@
     "_catalogSource": "000007.json"
   },
   {
-    "name": "Maison Margiela Future",
-    "brand": "Maison Margiela",
-    "gender": "Hombre",
-    "category": "Zapatillas",
-    "price": 69.7,
-    "image": "assets/open1620179513-252808396-620a0000018f572bad900a8115b5_1000_738.jpg",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D7853486956&source=WD&affcode=gne2f",
-    "date": "2026-10-15",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-15 220752.png",
-      "assets/Captura de pantalla 2026-10-15 220816.png",
-      "assets/Captura de pantalla 2026-10-15 220838.png",
-      "assets/Captura de pantalla 2026-10-15 220859.png",
-      "assets/Captura de pantalla 2026-10-15 220925.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2000-01-01T00:00:08",
-    "_catalogSource": "000008.json"
+    "_retired": true
   },
   {
-    "name": "Maison Margiela gats",
-    "brand": "Maison Margiela",
-    "gender": "Hombre",
-    "category": "Zapatillas",
-    "price": 68.06,
-    "image": "assets/open1624782517-1624782517-569f00000198f1b0641e0a23b491_1440_1440.jpg",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D7850367415&source=WD&affcode=gne2f",
-    "date": "2026-10-15",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-15 221310.png",
-      "assets/Captura de pantalla 2026-10-15 221336.png",
-      "assets/Captura de pantalla 2026-10-15 221353.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2000-01-01T00:00:09",
-    "_catalogSource": "000009.json"
+    "_retired": true
   },
   {
     "_retired": true
