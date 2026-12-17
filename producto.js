@@ -91,7 +91,7 @@ async function init() {
     const id = idParam === null ? NaN : Number(idParam);
     const p = items[id];
 
-    if (!Number.isInteger(id) || id < 0 || !p) {
+    if (!Number.isInteger(id) || id < 0 || !p || p._retired) {
       root.replaceChildren(
         text("p", "No encontramos este producto.")
       );
