@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050405">
 <title>CNgirl — Your Next Obsession</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=favoritos1">
 </head>
 <body>
 <header class="top">
@@ -23,7 +23,7 @@
     <div class="language-wrap">
       <label class="language-control" for="language"><span aria-hidden="true">🌐</span><select id="language" aria-label="Idioma" data-label="Idioma"></select></label>
     </div>
-    <a class="heart" href="#catalogo" aria-label="Ir al catálogo" data-label="Ir al catálogo">♡</a>
+    <button id="favorites-toggle" class="heart favorites-toggle" type="button" aria-label="Favoritos" aria-pressed="false" title="Favoritos"><span aria-hidden="true">♡</span><span id="favorite-count" class="favorite-count" hidden>0</span></button>
     <button id="menu-toggle" class="menu-toggle icon-button" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Menú" data-label="Menú">☰</button>
   </div>
 </header>
@@ -48,7 +48,7 @@
       </div>
       <div class="filter-actions"><button id="clear" class="clear" type="button"><span data-i18n="Limpiar filtros">Limpiar filtros</span> ↺</button><button id="apply-filters" class="mobile-apply" type="button" data-i18n="Ver productos">Ver productos</button></div>
     </aside>
-    <div class="catalog-main"><div class="section-title"><h2><span data-i18n="Novedades">Novedades</span> <em>♡</em></h2><span class="line"></span></div><div id="products" class="products"></div></div>
+    <div class="catalog-main"><div class="section-title"><h2><span id="catalog-title" data-i18n="Novedades">Novedades</span> <em>♡</em></h2><span class="line"></span></div><button id="return-catalog" class="return-catalog" type="button" hidden>← <span data-i18n="Volver al catálogo">Volver al catálogo</span></button><div id="products" class="products"></div></div>
   </div>
 </section>
 <section id="marcas"><div class="section-title"><h2 data-i18n="Marcas populares">Marcas populares</h2><span class="line"></span></div><div id="featured" class="featured"></div><details><summary><span data-i18n="Ver todas las marcas">Ver todas las marcas</span> ＋</summary><div id="all-brands" class="all-brands"></div></details></section>
@@ -59,6 +59,7 @@
   <a href="#inicio"><span aria-hidden="true">⌂</span><span data-i18n="Inicio">Inicio</span></a>
   <button type="button" id="bottom-search"><span aria-hidden="true">⌕</span><span data-i18n="Buscar">Buscar</span></button>
   <button type="button" id="bottom-filters"><span aria-hidden="true">☷</span><span data-i18n="Filtros">Filtros</span></button>
+  <button type="button" id="bottom-favorites" aria-pressed="false"><span aria-hidden="true">♡</span><span data-i18n="Favoritos">Favoritos</span></button>
   <a href="#marcas"><span aria-hidden="true">◇</span><span data-i18n="Marcas">Marcas</span></a>
 </nav>
 <div id="filter-backdrop" class="filter-backdrop" hidden></div>
@@ -69,6 +70,6 @@
   <div class="translate-buttons"><button id="translate-no" type="button">Ahora no</button><button id="translate-yes" type="button">Traducir</button></div>
 </div>
 <div id="language-status" class="language-status" role="status" hidden></div>
-<script src="script.js" defer></script>
+<script src="script.js?v=favoritos1" defer></script>
 </body>
 </html>

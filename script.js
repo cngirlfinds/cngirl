@@ -6,6 +6,55 @@ const palette={Negro:"#151515",Blanco:"#fff",Rosa:"#f28cbd",Rojo:"#ba2d3e",Azul:
 let products=[],brands=[],cat="",gender="",color="";
 let visitasPorProducto={};
 let catalogError=false;
+let onlyFavorites=false;
+const FAVORITES_KEY="cngirl-favorites-v1";
+function readFavorites(){
+ try{const value=JSON.parse(localStorage.getItem(FAVORITES_KEY)||"[]");return new Set(Array.isArray(value)?value.filter(k=>typeof k==="string"):[])}
+ catch{return new Set()}
+}
+let savedFavorites=readFavorites();
+// El nombre, marca y foto identifican el artículo sin depender de su posición ni su enlace.
+function favoriteKey(p){
+ return JSON.stringify([String(p.brand||"").trim().toLowerCase(),String(p.name||"").trim().toLowerCase(),String(p.previewOriginalImage||p.image||"").replace(/^\/assets\//,"assets/")]);
+}
+function activeFavoriteCount(){return products.filter(p=>savedFavorites.has(favoriteKey(p))).length}
+function updateFavoriteUI(){
+ const count=activeFavoriteCount();
+ const toggle=el("favorites-toggle"),bottom=el("bottom-favorites");
+ toggle.setAttribute("aria-label",t("Favoritos")+" ("+count+")");
+ toggle.title=t("Favoritos");
+ toggle.setAttribute("aria-pressed",String(onlyFavorites));
+ bottom.setAttribute("aria-pressed",String(onlyFavorites));
+ el("favorite-count").textContent=String(count);
+ el("favorite-count").hidden=count===0;
+ el("catalog-title").textContent=t(onlyFavorites?"Favoritos":"Novedades");
+ el("return-catalog").hidden=!onlyFavorites;
+ el("quick-categories").hidden=onlyFavorites;
+}
+function toggleFavorite(p,button){
+ const key=favoriteKey(p);
+ if(savedFavorites.has(key))savedFavorites.delete(key);else savedFavorites.add(key);
+ try{localStorage.setItem(FAVORITES_KEY,JSON.stringify([...savedFavorites]))}
+ catch{showStatus(t("No se pudieron guardar los favoritos en este navegador."))}
+ const active=savedFavorites.has(key);
+ if(onlyFavorites&&!active){render();el("catalog-title").setAttribute("tabindex","-1");el("catalog-title").focus({preventScroll:true})}
+ else{paintFavorite(button,p);updateFavoriteUI()}
+}
+function paintFavorite(button,p){
+ const active=savedFavorites.has(favoriteKey(p));
+ button.textContent=active?"♥":"♡";
+ button.setAttribute("aria-pressed",String(active));
+ const label=t(active?"Quitar de favoritos":"Guardar en favoritos");
+ button.title=label;
+ button.setAttribute("aria-label",label+": "+(p.name||t("Producto")));
+}
+function showFavorites(open){
+ onlyFavorites=open;
+ menu(false);
+ el("clear").onclick();
+ el("catalogo").scrollIntoView({behavior:"smooth"});
+}
+
 
 const SUPABASE_STATS_URL="https://vrydzhkdofhmgkjpwywu.supabase.co/rest/v1/rpc/cngirl_public_views";
 const SUPABASE_PUBLIC_KEY="sb_publishable_lf6NPiYEJqdvsW8PU1_VOA_nGuOinYb";
@@ -251,7 +300,8 @@ function render(){
     )
    );
 
-  return (!cat||norm(p.category)===norm(cat))
+  return (!onlyFavorites||savedFavorites.has(favoriteKey(p)))
+   &&(!cat||norm(p.category)===norm(cat))
    &&brandOk
    &&genderOk
    &&(!color||pc===norm(color))
@@ -271,6 +321,7 @@ function render(){
    :String(b.date||"").localeCompare(String(a.date||""))
  );
 
+ updateFavoriteUI();
  el("count").textContent=arr.length.toLocaleString(currentLanguage)+" "+t(arr.length===1?"producto":"productos");
 
  const box=el("products");
@@ -280,7 +331,7 @@ function render(){
   const div=document.createElement("div");
   div.className="empty";
 
-  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):products.length
+  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):onlyFavorites&&!activeFavoriteCount()?t("Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo."):products.length
    ?t("No encontramos productos con esos filtros ♡")
    :t("Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.");
 
@@ -338,7 +389,15 @@ function render(){
 
   info.append(brand,name,price,link,contador);
   a.append(img,info);
-  box.append(a);
+  const card=document.createElement("article");
+  card.className="product-card";
+  const favorite=document.createElement("button");
+  favorite.type="button";
+  favorite.className="product-favorite";
+  paintFavorite(favorite,p);
+  favorite.onclick=()=>toggleFavorite(p,favorite);
+  card.append(a,favorite);
+  box.append(card);
  });
 }
 
@@ -361,14 +420,14 @@ async function init(){
   brands.forEach(b=>{
    const btn=document.createElement("button");
    btn.textContent=b;
-   btn.onclick=()=>setBrand(b);
+   btn.onclick=()=>{if(onlyFavorites){onlyFavorites=false;el("clear").onclick()}setBrand(b)};
    el("all-brands").append(btn);
   });
 
   featured.forEach(b=>{
    const btn=document.createElement("button");
    btn.textContent=b;
-   btn.onclick=()=>setBrand(b);
+   btn.onclick=()=>{if(onlyFavorites){onlyFavorites=false;el("clear").onclick()}setBrand(b)};
    el("featured").append(btn);
   });
 
@@ -561,7 +620,13 @@ const rows=[
 ["Ahora no","Not now","Ara no","Pas maintenant","Non ora","Agora não","Jetzt nicht"],
 ["Traducir","Translate","Tradueix","Traduire","Traduci","Traduzir","Übersetzen"],
 ["Cerrar","Close","Tanca","Fermer","Chiudi","Fechar","Schließen"],
-["Más categorías","More categories","Més categories","Plus de catégories","Altre categorie","Mais categorias","Weitere Kategorien"]
+["Más categorías","More categories","Més categories","Plus de catégories","Altre categorie","Mais categorias","Weitere Kategorien"],
+["Favoritos","Favourites","Preferits","Favoris","Preferiti","Favoritos","Favoriten"],
+["Volver al catálogo","Back to catalog","Torna al catàleg","Retour au catalogue","Torna al catalogo","Voltar ao catálogo","Zurück zum Katalog"],
+["Guardar en favoritos","Save to favourites","Desa als preferits","Ajouter aux favoris","Salva nei preferiti","Guardar nos favoritos","Zu Favoriten hinzufügen"],
+["Quitar de favoritos","Remove from favourites","Treu dels preferits","Retirer des favoris","Rimuovi dai preferiti","Remover dos favoritos","Aus Favoriten entfernen"],
+["Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo.","You have no favourites yet. Tap the heart on any product to save it.","Encara no tens preferits. Toca el cor de qualsevol producte per desar-lo.","Vous n’avez pas encore de favoris. Touchez le cœur d’un produit pour le sauvegarder.","Non hai ancora preferiti. Tocca il cuore di un prodotto per salvarlo.","Ainda não tens favoritos. Toca no coração de um produto para guardá-lo.","Du hast noch keine Favoriten. Tippe auf das Herz eines Produkts, um es zu speichern."],
+["No se pudieron guardar los favoritos en este navegador.","Favourites could not be saved in this browser.","No s'han pogut desar els preferits en aquest navegador.","Impossible d’enregistrer les favoris dans ce navigateur.","Impossibile salvare i preferiti in questo browser.","Não foi possível guardar favoritos neste navegador.","Favoriten konnten in diesem Browser nicht gespeichert werden."]
 ];
 const dictionary=Object.fromEntries(columns.map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]));
 const languageNames={es:"Español",en:"English",ca:"Català",fr:"Français",it:"Italiano",pt:"Português",de:"Deutsch",nl:"Nederlands",pl:"Polski",ro:"Română",sv:"Svenska",tr:"Türkçe",ar:"العربية",uk:"Українська",ru:"Русский",zh:"中文",ja:"日本語",ko:"한국어",hi:"हिन्दी",id:"Bahasa Indonesia",vi:"Tiếng Việt",th:"ไทย"};
@@ -678,7 +743,10 @@ function menu(open){
  el("menu-toggle").textContent=open?"✕":"☰";
 }
 el("menu-toggle").onclick=()=>menu(!el("main-nav").classList.contains("open"));
-el("main-nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu(false)));
+el("main-nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
+ menu(false);
+ if(onlyFavorites&&["#catalogo","#inicio"].includes(a.getAttribute("href"))){onlyFavorites=false;el("clear").onclick()}
+}));
 function focusSearch(){
  menu(false);
  el("catalogo").scrollIntoView({block:"start",behavior:"smooth"});
@@ -687,6 +755,12 @@ function focusSearch(){
 el("mobile-search-link").onclick=focusSearch;
 el("bottom-search").onclick=focusSearch;
 el("bottom-filters").onclick=()=>panel(true);
+el("favorites-toggle").onclick=()=>showFavorites(!onlyFavorites);
+el("bottom-favorites").onclick=()=>showFavorites(!onlyFavorites);
+document.querySelector(".mobile-bottom a[href='#inicio']")?.addEventListener("click",()=>{if(onlyFavorites){onlyFavorites=false;el("clear").onclick()}});
+el("return-catalog").onclick=()=>showFavorites(false);
+window.addEventListener("storage",event=>{if(event.key===FAVORITES_KEY){savedFavorites=readFavorites();render()}});
+
 el("filter-backdrop").onclick=()=>panel(false);
 mobileLayout.addEventListener("change",()=>{panel(false);menu(false)});
 document.addEventListener("keydown",event=>{
