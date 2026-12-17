@@ -243,23 +243,7 @@
     "_retired": true
   },
   {
-    "name": "Camiseta y2k",
-    "brand": "Sin marca",
-    "gender": "Mujer",
-    "category": "Camisetas",
-    "price": 24.13,
-    "image": "assets/Untitled_-_2026-04-21T235507.949.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D1033359955754&affcode=doppelfit",
-    "date": "2026-10-16",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-16 003143.png",
-      "assets/Captura de pantalla 2026-10-16 003202.png",
-      "assets/Captura de pantalla 2026-10-16 003218.png",
-      "assets/Captura de pantalla 2026-10-16 003234.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2000-01-01T00:00:36",
-    "_catalogSource": "000036.json"
+    "_retired": true
   },
   {
     "_retired": true
