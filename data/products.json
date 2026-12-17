@@ -2259,20 +2259,7 @@
     "_catalogSource": "2026-10-26-23-37-20-chaqueta-reversible-rosa.json"
   },
   {
-    "name": "Adidas x TC Star Moon Washed Zip-Up Hoodie",
-    "brand": "Adidas",
-    "category": "Chaquetas",
-    "price": 57,
-    "image": "assets/Captura de pantalla 2026-10-26 234428.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D7699385264&affcode=doppelfit",
-    "date": "2026-10-26",
-    "createdAt": "2026-10-26T23:42:00",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-26 234316.png",
-      "assets/Captura de pantalla 2026-10-26 234302.png"
-    ],
-    "reviewed": true,
-    "_catalogSource": "2026-10-26-23-45-54-adidas-x-tc-star-moon-washed-zip-up-hoodie.json"
+    "_retired": true
   },
   {
     "name": "Monedero Guess",
