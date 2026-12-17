@@ -1,22 +1,74 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CNgirl — Your Next Obsession</title><link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050405">
+<title>CNgirl — Your Next Obsession</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="top"><a href="#inicio" aria-label="Inicio CNgirl" class="logo"><img src="assets/logo-aprobado.webp" alt="CNgirl"></a><nav aria-label="Navegación"><a href="#inicio">Inicio</a><a href="#catalogo">Categorías</a><a href="#marcas">Marcas</a><a href="#catalogo">Novedades</a><a href="#ayuda">Tutorial</a></nav><label class="top-search"><span>⌕</span><input id="header-search" placeholder="Buscar productos y marcas..." aria-label="Buscar productos y marcas"></label><a class="heart" href="#catalogo" aria-label="Ir al catálogo">♡</a></header>
-<section id="inicio" class="hero"><img src="assets/portada-aprobada.webp" alt="Your Next Obsession. Your Fashion Directory. Fondo leopardo, letras cromadas rosas y muñeca de moda." width="2172" height="488"></section>
-<main><section id="catalogo" class="catalog">
-<div class="catalog-toolbar"><button id="toggle-filters" class="mobile-filters" type="button" aria-controls="filter-panel" aria-expanded="false">☷ Filtros</button><label class="catalog-search"><span>⌕</span><input id="search" placeholder="Buscar productos, marcas..." aria-label="Buscar productos"></label><span id="count" aria-live="polite"></span></div>
-<div class="catalog-layout"><aside id="filter-panel" class="filter-panel" aria-label="Filtros del catálogo"><div class="filter-heading"><h2>Filtrar ♡</h2><button id="close-filters" class="mobile-close" type="button" aria-label="Cerrar filtros">✕</button></div>
-<div class="filter-group"><h3>Género</h3><div id="genders" class="filter-pills" aria-label="Filtrar por género"></div></div>
-<div class="filter-group"><h3>Categoría</h3><div id="categories" class="categories" aria-label="Filtrar por categoría"></div></div>
-<div class="filter-group"><label for="brand-search">Marca</label><input id="brand-search" class="filter-input" placeholder="Buscar una marca..." aria-label="Buscar una marca"><select id="brand" aria-label="Filtrar por marca"><option value="">Todas las marcas</option></select></div>
-<div class="filter-group"><h3>Color</h3><div id="colors" class="color-options" aria-label="Filtrar por color"></div></div>
-<div class="filter-group"><label for="sort">Ordenar por</label><select id="sort" aria-label="Ordenar productos"><option value="new">Más recientes</option><option value="cheap">Precio: menor a mayor</option><option value="expensive">Precio: mayor a menor</option><option value="az">Nombre: A-Z</option></select></div>
-<button id="clear" class="clear" type="button">Limpiar filtros ↺</button><button id="apply-filters" class="mobile-apply" type="button">Ver productos</button>
-</aside><div class="catalog-main"><div class="section-title"><h2>New <em>In.</em> ♡</h2><span class="line"></span></div><div id="products" class="products"></div></div></div>
+<header class="top">
+  <a href="#inicio" aria-label="Inicio CNgirl" class="logo"><img src="assets/logo-aprobado.webp" alt="CNgirl"></a>
+  <nav id="main-nav" aria-label="Navegación">
+    <a href="#inicio" data-i18n="Inicio">Inicio</a>
+    <a href="#catalogo" data-i18n="Categorías">Categorías</a>
+    <a href="#marcas" data-i18n="Marcas">Marcas</a>
+    <a href="#catalogo" data-i18n="Novedades">Novedades</a>
+    <a href="#ayuda" data-i18n="Tutorial">Tutorial</a>
+  </nav>
+  <label class="top-search"><span aria-hidden="true">⌕</span><input id="header-search" placeholder="Buscar productos y marcas..." aria-label="Buscar productos y marcas" data-placeholder="Buscar productos y marcas..." data-label="Buscar productos y marcas"></label>
+  <div class="top-actions">
+    <button class="mobile-search-icon icon-button" id="mobile-search-link" type="button" aria-label="Buscar productos" data-label="Buscar productos">⌕</button>
+    <div class="language-wrap">
+      <label class="language-control" for="language"><span aria-hidden="true">🌐</span><select id="language" aria-label="Idioma" data-label="Idioma"></select></label>
+    </div>
+    <a class="heart" href="#catalogo" aria-label="Ir al catálogo" data-label="Ir al catálogo">♡</a>
+    <button id="menu-toggle" class="menu-toggle icon-button" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Menú" data-label="Menú">☰</button>
+  </div>
+</header>
+<section id="inicio" class="hero"><img src="assets/portada-aprobada.webp" alt="Your Next Obsession. Your Fashion Directory." width="2172" height="488"></section>
+<main>
+<section id="catalogo" class="catalog">
+  <div id="quick-categories" class="quick-categories" aria-label="Categorías" data-label="Categorías"></div>
+  <div class="catalog-toolbar">
+    <button id="toggle-filters" class="mobile-filters" type="button" aria-controls="filter-panel" aria-expanded="false"><span aria-hidden="true">☷</span> <span data-i18n="Filtros">Filtros</span></button>
+    <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="search" placeholder="Buscar productos, marcas..." aria-label="Buscar productos" data-placeholder="Buscar productos, marcas..." data-label="Buscar productos"></label>
+    <span id="count" aria-live="polite"></span>
+  </div>
+  <div class="catalog-layout">
+    <aside id="filter-panel" class="filter-panel" aria-label="Filtros del catálogo" data-label="Filtros del catálogo">
+      <div class="filter-heading"><h2><span data-i18n="Filtrar">Filtrar</span> ♡</h2><button id="close-filters" class="mobile-close" type="button" aria-label="Cerrar filtros" data-label="Cerrar filtros">✕</button></div>
+      <div class="filter-content">
+        <div class="filter-group"><h3 data-i18n="Género">Género</h3><div id="genders" class="filter-pills" aria-label="Filtrar por género" data-label="Filtrar por género"></div></div>
+        <div class="filter-group"><h3 data-i18n="Categoría">Categoría</h3><div id="categories" class="categories" aria-label="Filtrar por categoría" data-label="Filtrar por categoría"></div></div>
+        <div class="filter-group"><label for="brand-search" data-i18n="Marca">Marca</label><input id="brand-search" class="filter-input" placeholder="Buscar una marca..." aria-label="Buscar una marca" data-placeholder="Buscar una marca..." data-label="Buscar una marca"><select id="brand" aria-label="Filtrar por marca" data-label="Filtrar por marca"><option value="">Todas las marcas</option></select></div>
+        <div class="filter-group"><h3 data-i18n="Color">Color</h3><div id="colors" class="color-options" aria-label="Filtrar por color" data-label="Filtrar por color"></div></div>
+        <div class="filter-group"><label for="sort" data-i18n="Ordenar por">Ordenar por</label><select id="sort" aria-label="Ordenar productos" data-label="Ordenar productos"><option value="new" data-i18n="Más recientes">Más recientes</option><option value="cheap" data-i18n="Precio: menor a mayor">Precio: menor a mayor</option><option value="expensive" data-i18n="Precio: mayor a menor">Precio: mayor a menor</option><option value="az" data-i18n="Nombre: A-Z">Nombre: A-Z</option></select></div>
+      </div>
+      <div class="filter-actions"><button id="clear" class="clear" type="button"><span data-i18n="Limpiar filtros">Limpiar filtros</span> ↺</button><button id="apply-filters" class="mobile-apply" type="button" data-i18n="Ver productos">Ver productos</button></div>
+    </aside>
+    <div class="catalog-main"><div class="section-title"><h2><span data-i18n="Novedades">Novedades</span> <em>♡</em></h2><span class="line"></span></div><div id="products" class="products"></div></div>
+  </div>
 </section>
-<section id="marcas"><div class="section-title"><h2>Popular <em>Brands.</em></h2><span class="line"></span></div><div id="featured" class="featured"></div><details><summary>VER TODAS LAS MARCAS ＋</summary><div id="all-brands" class="all-brands"></div></details></section><section id="ayuda" class="help"><h2>Find it. <em>Love it.</em> Click it.</h2><p>CNgirl reúne enlaces de compra externos. Haz clic en cualquier producto para visitar su tienda. Los precios pueden variar.</p></section></main><footer>CNgirl ♡ — YOUR FASHION DIRECTORY<br><small>Directorio independiente. No afiliado oficialmente a las marcas.</small></footer><script src="script.js"></script>
-</body></html>
+<section id="marcas"><div class="section-title"><h2 data-i18n="Marcas populares">Marcas populares</h2><span class="line"></span></div><div id="featured" class="featured"></div><details><summary><span data-i18n="Ver todas las marcas">Ver todas las marcas</span> ＋</summary><div id="all-brands" class="all-brands"></div></details></section>
+<section id="ayuda" class="help"><h2>Find it. <em>Love it.</em> Click it.</h2><p data-i18n="CNgirl reúne enlaces de compra externos. Haz clic en cualquier producto para visitar su tienda. Los precios pueden variar.">CNgirl reúne enlaces de compra externos. Haz clic en cualquier producto para visitar su tienda. Los precios pueden variar.</p></section>
+</main>
+<footer>CNgirl ♡ — YOUR FASHION DIRECTORY<br><small data-i18n="Directorio independiente. No afiliado oficialmente a las marcas.">Directorio independiente. No afiliado oficialmente a las marcas.</small></footer>
+<nav class="mobile-bottom" aria-label="Navegación rápida" data-label="Navegación rápida">
+  <a href="#inicio"><span aria-hidden="true">⌂</span><span data-i18n="Inicio">Inicio</span></a>
+  <button type="button" id="bottom-search"><span aria-hidden="true">⌕</span><span data-i18n="Buscar">Buscar</span></button>
+  <button type="button" id="bottom-filters"><span aria-hidden="true">☷</span><span data-i18n="Filtros">Filtros</span></button>
+  <a href="#marcas"><span aria-hidden="true">◇</span><span data-i18n="Marcas">Marcas</span></a>
+</nav>
+<div id="filter-backdrop" class="filter-backdrop" hidden></div>
+<div id="translate-prompt" class="translate-prompt" role="region" aria-labelledby="translate-title" hidden>
+  <span class="translate-icon" aria-hidden="true">🌐</span>
+  <div class="translate-copy"><h2 id="translate-title">¿Quieres traducir esta página?</h2><p id="translate-description">Navega por CN Girl en tu idioma.</p></div>
+  <button id="translate-close" class="translate-close" type="button" aria-label="Cerrar">✕</button>
+  <div class="translate-buttons"><button id="translate-no" type="button">Ahora no</button><button id="translate-yes" type="button">Traducir</button></div>
+</div>
+<div id="language-status" class="language-status" role="status" hidden></div>
+<script src="script.js" defer></script>
+</body>
+</html>
