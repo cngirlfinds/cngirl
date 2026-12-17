@@ -1,0 +1,180 @@
+name: Retirar 403 productos importados
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: 'Escribe RETIRAR 403 para preparar la rama de revisión'
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: retirada-importados-cn-girl
+  cancel-in-progress: false
+jobs:
+  preparar:
+    if: github.ref == 'refs/heads/main' && inputs.confirmacion == 'RETIRAR 403'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verificar y preparar rama de revisión
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin retirar-importados-403 >/dev/null 2>&1; then
+            echo "La rama de revisión ya existe. No se sobrescribe."
+            exit 1
+          fi
+          git switch -c retirar-importados-403
+          cat > scripts/generar_catalogo.py <<'PY_GENERATOR'
+          #!/usr/bin/env python3
+          """Regenera el catálogo sin reutilizar los IDs de productos retirados."""
+          import json
+          from pathlib import Path
+
+          root = Path(__file__).resolve().parents[1]
+          folder = root / "data" / "products"
+          output = root / "data" / "products.json"
+          paths = sorted(folder.glob("*.json"))
+          if not paths:
+              raise SystemExit("ERROR: no hay productos; no se reemplaza el catálogo")
+
+          items = {}
+          for path in paths:
+              item = json.loads(path.read_text(encoding="utf-8"))
+              if not isinstance(item, dict):
+                  raise SystemExit(f"ERROR: {path} no contiene un producto JSON")
+              if "_retired" in item or "_catalogSource" in item:
+                  raise SystemExit(f"ERROR: campos internos encontrados en {path}")
+              items[path.name] = item
+
+          previous = json.loads(output.read_text(encoding="utf-8")) if output.exists() else []
+          if not isinstance(previous, list):
+              raise SystemExit("ERROR: el catálogo previo debe ser una lista")
+
+          # Solo se migra una lista previa sin IDs cuando se puede verificar el orden exacto.
+          if previous and not any("_catalogSource" in p or p.get("_retired") for p in previous if isinstance(p, dict)):
+              if list(items.values()) != previous:
+                  raise SystemExit("ERROR: no se puede verificar el orden del catálogo anterior")
+              previous = [{**item, "_catalogSource": name} for name, item in items.items()]
+
+          result = [{"_retired": True} for _ in previous]
+          used = set()
+          for i, old in enumerate(previous):
+              if not isinstance(old, dict):
+                  raise SystemExit("ERROR: entrada de catálogo previa inválida")
+              if old.get("_retired"):
+                  continue
+              name = old.get("_catalogSource")
+              if not isinstance(name, str) or name in used:
+                  raise SystemExit("ERROR: ID de origen ausente o duplicado")
+              used.add(name)
+              if name in items:
+                  result[i] = {**items.pop(name), "_catalogSource": name}
+
+          for name, item in items.items():
+              result.append({**item, "_catalogSource": name})
+
+          output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"Catálogo generado: {sum(not p.get('_retired') for p in result)} productos activos; {len(result)} posiciones reservadas")
+          PY_GENERATOR
+          cat > /tmp/retirar_importados_cn.py <<'PY_RETIRAR'
+          """Ejecución única: comprobar el lote aprobado, retirar los registros y reservar sus IDs."""
+          import json
+          import re
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          root = Path.cwd()
+          folder = root / "data/products"
+          catalog = root / "data/products.json"
+          paths = sorted(folder.glob("*.json"))
+          items = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+          old = json.loads(catalog.read_text(encoding="utf-8"))
+          if old != items:
+              raise SystemExit("ERROR: el catálogo no coincide con los registros individuales. No se elimina nada.")
+          pattern = re.compile(r"^cellImage_705634069_\d+\.[A-Za-z0-9]+$")
+          targets = [(p, item) for p,item in zip(paths,items)
+                     if pattern.fullmatch(Path(str(item.get("image",""))).name)
+                     and item.get("date") in ("2026-10-21","2026-10-22")]
+          approved_names = (
+              '000076.json 000077.json 000078.json 000079.json 000080.json 000082.json 000083.json 000084.json 000085.json 000086.json 000087.json 000088.json '
+              '000089.json 000090.json 000091.json 000092.json 000093.json 000094.json 000095.json 000096.json 000097.json 000098.json 000099.json 000100.json '
+              '000101.json 000102.json 000103.json 000104.json 000106.json 000107.json 000108.json 000109.json 000110.json 000111.json 000112.json 000113.json '
+              '000114.json 000115.json 000116.json 000117.json 000118.json 000119.json 000120.json 000121.json 000122.json 000123.json 000124.json 000125.json '
+              '000126.json 000127.json 000128.json 000129.json 000130.json 000131.json 000132.json 000133.json 000134.json 000135.json 000136.json 000137.json '
+              '000138.json 000139.json 000140.json 000141.json 000142.json 000143.json 000144.json 000145.json 000146.json 000147.json 000148.json 000149.json '
+              '000150.json 000151.json 000152.json 000153.json 000154.json 000155.json 000156.json 000157.json 000158.json 000159.json 000160.json 000161.json '
+              '000162.json 000163.json 000164.json 000165.json 000166.json 000167.json 000168.json 000169.json 000170.json 000171.json 000172.json 000173.json '
+              '000174.json 000175.json 000176.json 000177.json 000178.json 000179.json 000180.json 000181.json 000182.json 000183.json 000184.json 000185.json '
+              '000186.json 000187.json 000188.json 000189.json 000190.json 000191.json 000192.json 000193.json 000194.json 000195.json 000196.json 000197.json '
+              '000198.json 000199.json 000200.json 000201.json 000202.json 000203.json 000204.json 000205.json 000206.json 000207.json 000208.json 000209.json '
+              '000210.json 000211.json 000212.json 000213.json 000214.json 000215.json 000216.json 000217.json 000218.json 000219.json 000220.json 000221.json '
+              '000222.json 000223.json 000224.json 000225.json 000226.json 000227.json 000228.json 000229.json 000230.json 000231.json 000232.json 000233.json '
+              '000234.json 000235.json 000236.json 000237.json 000238.json 000239.json 000240.json 000241.json 000242.json 000243.json 000244.json 000245.json '
+              '000246.json 000247.json 000248.json 000249.json 000250.json 000251.json 000252.json 000253.json 000254.json 000255.json 000256.json 000257.json '
+              '000258.json 000259.json 000260.json 000261.json 000262.json 000263.json 000264.json 000265.json 000266.json 000267.json 000268.json 000269.json '
+              '000270.json 000271.json 000272.json 000273.json 000274.json 000275.json 000276.json 000277.json 000278.json 000279.json 000280.json 000281.json '
+              '000282.json 000283.json 000284.json 000285.json 000286.json 000287.json 000288.json 000289.json 000290.json 000291.json 000292.json 000293.json '
+              '000294.json 000295.json 000296.json 000297.json 000298.json 000299.json 000300.json 000301.json 000302.json 000303.json 000304.json 000305.json '
+              '000306.json 000307.json 000308.json 000309.json 000310.json 000311.json 000312.json 000313.json 000314.json 000315.json 000316.json 000317.json '
+              '000318.json 000319.json 000320.json 000321.json 000322.json 000323.json 000324.json 000325.json 000326.json 000327.json 000328.json 000329.json '
+              '000330.json 000331.json 000332.json 000333.json 000334.json 000335.json 000336.json 000337.json 000338.json 000339.json 000340.json 000341.json '
+              '000342.json 000343.json 000344.json 000345.json 000346.json 000347.json 000348.json 000349.json 000350.json 000351.json 000352.json 000353.json '
+              '000354.json 000355.json 000356.json 000357.json 000358.json 000359.json 000360.json 000361.json 000362.json 000363.json 000364.json 000365.json '
+              '000366.json 000367.json 000368.json 000369.json 000370.json 000371.json 000372.json 000373.json 000374.json 000375.json 000376.json 000377.json '
+              '000378.json 000379.json 000380.json 000381.json 000382.json 000383.json 000384.json 000385.json 000386.json 000387.json 000388.json 000389.json '
+              '000390.json 000391.json 000392.json 000393.json 000394.json 000395.json 000396.json 000397.json 000398.json 000399.json 000400.json 000401.json '
+              '000402.json 000403.json 000404.json 000405.json 000406.json 000407.json 000408.json 000409.json 000410.json 000411.json 000412.json 000413.json '
+              '000414.json 000415.json 000416.json 000417.json 000418.json 000419.json 000420.json 000421.json 000422.json 000423.json 000424.json 000425.json '
+              '000426.json 000427.json 000428.json 000429.json 000430.json 000431.json 000432.json 000433.json 000434.json 000435.json 000436.json 000437.json '
+              '000438.json 000439.json 000440.json 000441.json 000442.json 000443.json 000444.json 000445.json 000446.json 000447.json 000448.json 000449.json '
+              '000450.json 000451.json 000452.json 000453.json 000454.json 000455.json 000456.json 000457.json 000458.json 000459.json 000460.json 000461.json '
+              '000462.json 000463.json 000464.json 000465.json 000466.json 000467.json 000468.json 000469.json 000470.json 000471.json 000472.json 000473.json '
+              '000474.json 000475.json 000476.json 000477.json 000478.json 000479.json 000480.json '
+          ).split()
+          if {p.name for p,_ in targets} != set(approved_names):
+              raise SystemExit(f"ERROR: el conjunto de importados cambió ({len(targets)}). No se elimina nada.")
+          if len(targets) != 403 or len(items) <= 403:
+              raise SystemExit("ERROR: recuento imprevisto. No se elimina nada.")
+          detail_js = root / "producto.js"
+          detail_html = root / "producto.html"
+          js_text = detail_js.read_text(encoding="utf-8")
+          html_text = detail_html.read_text(encoding="utf-8")
+          guard = "if (!Number.isInteger(id) || id < 0 || !p) {"
+          if js_text.count(guard) != 1 or html_text.count('src="producto.js"') != 1:
+              raise SystemExit("ERROR: la ficha cambió; revisar antes de retirar artículos.")
+
+          # Los archivos de imágenes y las marcas no se tocan. Los IDs previos se conservan.
+          catalog.write_text(json.dumps([{**item, "_catalogSource": p.name}
+              for p,item in zip(paths,items)], ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+          for p,_ in targets:
+              p.unlink()
+
+          detail_js.write_text(js_text.replace(guard, "if (!Number.isInteger(id) || id < 0 || !p || p._retired) {"),encoding="utf-8")
+          detail_html.write_text(html_text.replace('src="producto.js"', 'src="producto.js?v=retirada1"'),encoding="utf-8")
+          subprocess.run([sys.executable,"scripts/generar_catalogo.py"],check=True)
+          new = json.loads(catalog.read_text(encoding="utf-8"))
+          removed = {p.name for p,_ in targets}
+          assert len(new) == len(items)
+          for i,(path,item) in enumerate(zip(paths,items)):
+              if path.name in removed:
+                  assert new[i] == {"_retired":True}
+                  assert not path.exists()
+              else:
+                  assert new[i] == {**item,"_catalogSource":path.name}
+                  assert json.loads(path.read_text(encoding="utf-8")) == item
+          print(f"Retirados: {len(targets)}; conservados: {len(items)-len(targets)}. IDs originales comprobados.")
+          PY_RETIRAR
+          python3 /tmp/retirar_importados_cn.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- data/products data/products.json scripts/generar_catalogo.py producto.js producto.html
+          git diff --cached --stat
+          git commit -m "Retirar 403 productos importados y conservar IDs"
+          git push origin HEAD:refs/heads/retirar-importados-403
+          echo "Rama creada. Revisa y fusiona manualmente cuando quieras publicar." >> "$GITHUB_STEP_SUMMARY"
