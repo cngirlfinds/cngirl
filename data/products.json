@@ -3095,17 +3095,7 @@
     "_catalogSource": "2026-11-05-18-52-16-peluche-de-navidad.json"
   },
   {
-    "name": "Cinturón menstrual térmico Hello Kitty",
-    "brand": "Hello Kitty",
-    "gender": "Mujer",
-    "category": "Hogar & Bienestar",
-    "price": 10,
-    "image": "assets/Captura de pantalla 2026-11-05 185251-1.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D919868085340",
-    "date": "2026-11-05",
-    "createdAt": "2026-11-05T18:56:00",
-    "reviewed": true,
-    "_catalogSource": "2026-11-05-18-58-07-cinturon-menstrual-termico-hello-kitty.json"
+    "_retired": true
   },
   {
     "name": "Cojín cervical de peluche Hello Kitty",
