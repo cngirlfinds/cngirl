@@ -2171,21 +2171,7 @@
     "_catalogSource": "2026-10-26-19-19-42-y2k-leopard-print-cross-zip-up-hoodie.json"
   },
   {
-    "name": "Camiseta Chrome hearts",
-    "brand": "Chrome Hearts",
-    "gender": "Mujer",
-    "category": "Camisetas",
-    "price": 8.72,
-    "image": "assets/Captura de pantalla 2026-10-26 192554.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fdetail.1688.com%2Foffer%2F674238786683.html&affcode=doppelfit",
-    "date": "2026-10-26",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-26 192333.png",
-      "assets/Captura de pantalla 2026-10-26 192351.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2026-10-26T19:27:09",
-    "_catalogSource": "2026-10-26-19-27-09-camiseta-chrome-hearts.json"
+    "_retired": true
   },
   {
     "name": "Loulou Mini Quilted Black",
