@@ -2027,21 +2027,7 @@
     "_catalogSource": "2026-10-26-17-38-47-vestido-rojo-von-dutch.json"
   },
   {
-    "name": "Redemption Gothic Cross Long Sleeve",
-    "brand": "Sin marca",
-    "gender": "Hombre",
-    "category": "Camisetas",
-    "price": 4.22,
-    "image": "assets/Captura de pantalla 2026-10-26 174329.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fdetail.1688.com%2Foffer%2F922530701870.html&affcode=doppelfit",
-    "date": "2026-10-26",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-26 174046.png",
-      "assets/Captura de pantalla 2026-10-26 174126.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2026-10-26T17:44:57",
-    "_catalogSource": "2026-10-26-17-44-57-redemption-gothic-cross-long-sleeve.json"
+    "_retired": true
   },
   {
     "_retired": true
