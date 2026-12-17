@@ -2068,21 +2068,7 @@
     "_catalogSource": "2026-10-26-17-03-15-y2k-rhinestone-bling-belt.json"
   },
   {
-    "name": "Louis Vuitton Mini Speedy Monogram",
-    "brand": "Louis Vuitton",
-    "gender": "Mujer",
-    "category": "Bolsos",
-    "price": 19.61,
-    "image": "assets/Captura de pantalla 2026-10-26 170601.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fdetail.1688.com%2Foffer%2F897346653572.html&affcode=doppelfit",
-    "date": "2026-10-26",
-    "buyerPhotos": [
-      "assets/Captura de pantalla 2026-10-26 170520.png",
-      "assets/Captura de pantalla 2026-10-26 170503.png"
-    ],
-    "reviewed": true,
-    "createdAt": "2026-10-26T17:07:27",
-    "_catalogSource": "2026-10-26-17-07-27-louis-vuitton-mini-speedy-monogram.json"
+    "_retired": true
   },
   {
     "_retired": true
