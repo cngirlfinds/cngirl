@@ -2918,17 +2918,7 @@
     "_catalogSource": "2026-11-03-23-38-21-pendientes-rosas.json"
   },
   {
-    "name": "Anillos de hello kitty",
-    "brand": "Hello Kitty",
-    "gender": "Mujer",
-    "category": "Joyería",
-    "price": 0.44,
-    "image": "assets/Captura de pantalla 2026-11-03 234839.png",
-    "url": "https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fe.tb.cn%2Fh.jdgC50noSoHZhdv%3Ftk%3DZ00VTuRsch1%20CZ009",
-    "date": "2026-11-03",
-    "createdAt": "2026-11-03T23:48:00",
-    "reviewed": true,
-    "_catalogSource": "2026-11-03-23-49-44-anillos-de-hello-kitty.json"
+    "_retired": true
   },
   {
     "name": "Camiseta de tirantes",
