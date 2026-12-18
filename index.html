@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050405">
 <title>CNgirl — Your Next Obsession</title>
-<link rel="stylesheet" href="styles.css?v=favoritos1">
+<link rel="stylesheet" href="styles.css?v=precio1">
 </head>
 <body>
 <header class="top">
@@ -41,6 +41,7 @@
       <div class="filter-heading"><h2><span data-i18n="Filtrar">Filtrar</span> ♡</h2><button id="close-filters" class="mobile-close" type="button" aria-label="Cerrar filtros" data-label="Cerrar filtros">✕</button></div>
       <div class="filter-content">
         <div class="filter-group"><h3 data-i18n="Género">Género</h3><div id="genders" class="filter-pills" aria-label="Filtrar por género" data-label="Filtrar por género"></div></div>
+        <div class="filter-group price-filter"><h3 data-i18n="Precio (€)">Precio (€)</h3><div class="price-fields"><div><label for="price-min" data-i18n="Mínimo">Mínimo</label><input id="price-min" class="filter-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-describedby="price-error"></div><div><label for="price-max" data-i18n="Máximo">Máximo</label><input id="price-max" class="filter-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" aria-describedby="price-error"></div></div><p id="price-error" class="price-error" role="status" hidden></p></div>
         <div class="filter-group"><h3 data-i18n="Categoría">Categoría</h3><div id="categories" class="categories" aria-label="Filtrar por categoría" data-label="Filtrar por categoría"></div></div>
         <div class="filter-group"><label for="brand-search" data-i18n="Marca">Marca</label><input id="brand-search" class="filter-input" placeholder="Buscar una marca..." aria-label="Buscar una marca" data-placeholder="Buscar una marca..." data-label="Buscar una marca"><select id="brand" aria-label="Filtrar por marca" data-label="Filtrar por marca"><option value="">Todas las marcas</option></select></div>
         <div class="filter-group" hidden><h3 data-i18n="Color">Color</h3><div id="colors" class="color-options" aria-label="Filtrar por color" data-label="Filtrar por color"></div></div>
@@ -70,6 +71,6 @@
   <div class="translate-buttons"><button id="translate-no" type="button">Ahora no</button><button id="translate-yes" type="button">Traducir</button></div>
 </div>
 <div id="language-status" class="language-status" role="status" hidden></div>
-<script src="script.js?v=categorias20261218" defer></script>
+<script src="script.js?v=precio1" defer></script>
 </body>
 </html>
