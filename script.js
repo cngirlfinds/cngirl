@@ -1,4 +1,4 @@
-const cats=["Camisetas","Chaquetas","Sudaderas","Pantalones","Conjuntos","Zapatillas","Botas y botines","Zapatos y tacones","Sandalias y chanclas","Bolsos","Joyería","Accesorios","Relojes","Maletas y equipaje"];
+const cats=["Camisetas","Chaquetas","Sudaderas y jerséis","Pantalones","Conjuntos","Vestidos y faldas","Ropa interior y baño","Zapatillas","Botas y botines","Zapatos y tacones","Sandalias y chanclas","Bolsos","Joyería","Accesorios","Maletas y equipaje","Perfumes","Electrónica"];
 const lifestyleCats=["Peluches","Figuras","Juguetes y coleccionables","Decoración","Hogar & Bienestar"];
 const featured=["Juicy Couture","Victoria's Secret","Rick Owens","Chrome Hearts","Miu Miu","Balenciaga","Nike","Vivienne Westwood"];
 const palette={Negro:"#151515",Blanco:"#fff",Rosa:"#f28cbd",Rojo:"#ba2d3e",Azul:"#4c7dc3",Marrón:"#81583c",Gris:"#999",Verde:"#4d956d",Beige:"#d4bba0",Morado:"#8c61b0",Amarillo:"#edca53",Naranja:"#eb8843",Dorado:"#c6a24b",Plateado:"#b6bdc5"};
@@ -331,7 +331,7 @@ function render(){
   const div=document.createElement("div");
   div.className="empty";
 
-  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):onlyFavorites&&!activeFavoriteCount()?t("Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo."):products.length
+  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):onlyFavorites&&!activeFavoriteCount()?t("Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo."):products.some(p=>p&&!p._retired&&/^https?:\/\//.test(p.url||""))
    ?t("No encontramos productos con esos filtros ♡")
    :t("Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.");
 
@@ -406,7 +406,7 @@ async function init(){
  try{
   const [loadedBrands,loadedProducts]=await Promise.all([
    fetch("data/brands.json").then(x=>{if(!x.ok)throw Error(x.status);return x.json()}),
-   fetch("data/products.json").then(x=>{if(!x.ok)throw Error(x.status);return x.json()})
+   fetch("data/products.json",{cache:"no-cache"}).then(x=>{if(!x.ok)throw Error(x.status);return x.json()})
   ]);
 
   brands=Array.isArray(loadedBrands)?loadedBrands:[];
@@ -575,7 +575,7 @@ const rows=[
 ["Hombre","Men","Home","Homme","Uomo","Homem","Herren"],
 ["Camisetas","T-shirts","Samarretes","T-shirts","Magliette","Camisetas","T-Shirts"],
 ["Chaquetas","Jackets","Jaquetes","Vestes","Giacche","Casacos","Jacken"],
-["Sudaderas","Hoodies & sweatshirts","Dessuadores","Sweats","Felpe","Sweatshirts","Hoodies & Pullover"],
+["Sudaderas y jerséis","Hoodies & sweaters","Dessuadores i jerseis","Sweats et pulls","Felpe e maglioni","Sweatshirts e camisolas","Hoodies & Pullover"],
 ["Pantalones","Trousers","Pantalons","Pantalons","Pantaloni","Calças","Hosen"],
 ["Conjuntos","Sets","Conjunts","Ensembles","Completi","Conjuntos","Sets"],
 ["Zapatillas","Sneakers","Vambes","Baskets","Sneakers","Sapatilhas","Sneaker"],
@@ -585,7 +585,10 @@ const rows=[
 ["Bolsos","Bags","Bosses","Sacs","Borse","Bolsas","Taschen"],
 ["Joyería","Jewellery","Joieria","Bijoux","Gioielli","Joias","Schmuck"],
 ["Accesorios","Accessories","Accessoris","Accessoires","Accessori","Acessórios","Accessoires"],
-["Relojes","Watches","Rellotges","Montres","Orologi","Relógios","Uhren"],
+["Vestidos y faldas","Dresses & skirts","Vestits i faldilles","Robes et jupes","Vestiti e gonne","Vestidos e saias","Kleider & Röcke"],
+["Ropa interior y baño","Underwear & swimwear","Roba interior i bany","Sous-vêtements et maillots","Intimo e costumi da bagno","Roupa interior e de banho","Unterwäsche & Bademode"],
+["Perfumes","Perfumes","Perfums","Parfums","Profumi","Perfumes","Parfüms"],
+["Electrónica","Electronics","Electrònica","Électronique","Elettronica","Eletrónica","Elektronik"],
 ["Maletas y equipaje","Luggage","Maletes i equipatge","Bagages","Valigie e bagagli","Malas e bagagem","Gepäck"],
 ["Lifestyle & Coleccionables","Lifestyle & collectibles","Lifestyle i col·leccionables","Lifestyle et objets de collection","Lifestyle e collezionabili","Lifestyle e colecionáveis","Lifestyle & Sammlerstücke"],
 ["Peluches","Plush toys","Peluixos","Peluches","Peluche","Peluches","Plüschtiere"],
@@ -724,7 +727,7 @@ el("translate-close").onclick=dismissTranslation;
 el("translate-yes").onclick=()=>selectLanguage(suggestedLanguage);
 
 // Accesos rápidos móviles: las categorías corresponden al catálogo actual.
-const shortcutCategories=[["Camisetas","👕"],["Zapatillas","👟"],["Bolsos","👜"],["Joyería","◇"],["Sudaderas","♧"],["Accesorios","✧"],["Botas y botines","🥾"],["Más categorías","☷"]];
+const shortcutCategories=[["Camisetas","👕"],["Zapatillas","👟"],["Bolsos","👜"],["Joyería","◇"],["Sudaderas y jerséis","♧"],["Accesorios","✧"],["Botas y botines","🥾"],["Más categorías","☷"]];
 function renderQuickCategories(){
  const box=el("quick-categories");box.replaceChildren();
  shortcutCategories.forEach(([label,icon])=>{
