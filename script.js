@@ -271,6 +271,33 @@ function coincideBusqueda(p,q){
  });
 }
 
+// FILTRO DE PRESUPUESTO (precios del catálogo en EUR).
+function readPriceBounds(){
+ const minInput=el("price-min"),maxInput=el("price-max");
+ const parse=input=>input.value.trim()===""?null:Number(input.value);
+ const min=parse(minInput),max=parse(maxInput);
+ const invalidAmount=input=>input.validity?.badInput||input.validity?.stepMismatch;
+ const invalidMin=invalidAmount(minInput)||(min!==null&&(!Number.isFinite(min)||min<0));
+ const invalidMax=invalidAmount(maxInput)||(max!==null&&(!Number.isFinite(max)||max<0));
+ const inverted=min!==null&&max!==null&&min>max;
+ const valid=!invalidMin&&!invalidMax&&!inverted;
+ minInput.setAttribute("aria-invalid",String(!!invalidMin||inverted));
+ maxInput.setAttribute("aria-invalid",String(!!invalidMax||inverted));
+ const error=el("price-error");
+ error.hidden=valid;
+ error.textContent=valid?"":t(inverted?"El mínimo no puede superar el máximo.":"Introduce un precio válido.");
+ return {min,max,valid};
+}
+function matchesPrice(p,{min,max,valid}){
+ if(!valid)return false;
+ if(min===null&&max===null)return true;
+ const numeric=v=>(typeof v==="number"||typeof v==="string"&&v.trim()!=="")&&Number.isFinite(Number(v))&&Number(v)>=0;
+ const range=Array.isArray(p.priceEURRange)&&p.priceEURRange.length===2&&p.priceEURRange.every(numeric)&&Number(p.priceEURRange[0])<=Number(p.priceEURRange[1])?p.priceEURRange:null;
+ if(!range&&!numeric(p.price))return false;
+ const low=Number(range?range[0]:p.price),high=Number(range?range[1]:p.price);
+ return (min===null||high>=min)&&(max===null||low<=max);
+}
+
 // MOSTRAR PRODUCTOS
 function render(){
  const q=normalizarBusqueda(
@@ -278,6 +305,7 @@ function render(){
  );
 
  const b=el("brand").value;
+ const budget=readPriceBounds();
 
  let arr=products.filter(p=>{
   const pg=norm(p.gender);
@@ -305,6 +333,7 @@ function render(){
    &&brandOk
    &&genderOk
    &&(!color||pc===norm(color))
+   &&matchesPrice(p,budget)
    &&coincideBusqueda(p,q);
  });
 
@@ -331,7 +360,7 @@ function render(){
   const div=document.createElement("div");
   div.className="empty";
 
-  div.textContent=catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):onlyFavorites&&!activeFavoriteCount()?t("Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo."):products.some(p=>p&&!p._retired&&/^https?:\/\//.test(p.url||""))
+  div.textContent=!budget.valid?t("Revisa el intervalo de precios."):catalogError?t("Error al cargar el catálogo. Abre la web desde GitHub Pages."):onlyFavorites&&!activeFavoriteCount()?t("Todavía no tienes favoritos. Pulsa el corazón de cualquier producto para guardarlo."):products.some(p=>p&&!p._retired&&/^https?:\/\//.test(p.url||""))
    ?t("No encontramos productos con esos filtros ♡")
    :t("Próximamente, tus nuevos favoritos ♡ — Estamos preparando los primeros hallazgos de CNgirl.");
 
@@ -462,6 +491,11 @@ async function init(){
  el(id).addEventListener("change",render);
 });
 
+["price-min","price-max"].forEach(id=>{
+ el(id).addEventListener("input",render);
+ el(id).addEventListener("change",render);
+});
+
 // BUSCADOR DE MARCAS
 el("brand-search").addEventListener(
  "input",
@@ -486,6 +520,8 @@ el("clear").onclick=()=>{
  el("brand").value="";
  el("brand-search").value="";
  el("sort").value="new";
+ el("price-min").value="";
+ el("price-max").value="";
 
  updateBrandOptions();
  filters();
@@ -528,6 +564,12 @@ el("apply-filters").onclick=()=>panel(false);
 // siguen en español; solo cambian las etiquetas visibles.
 const columns=["en","ca","fr","it","pt","de"];
 const rows=[
+["Precio (€)","Price (€)","Preu (€)","Prix (€)","Prezzo (€)","Preço (€)","Preis (€)"],
+["Mínimo","Minimum","Mínim","Minimum","Minimo","Mínimo","Minimum"],
+["Máximo","Maximum","Màxim","Maximum","Massimo","Máximo","Maximum"],
+["El mínimo no puede superar el máximo.","The minimum cannot exceed the maximum.","El mínim no pot superar el màxim.","Le minimum ne peut pas dépasser le maximum.","Il minimo non può superare il massimo.","O mínimo não pode exceder o máximo.","Das Minimum darf das Maximum nicht überschreiten."],
+["Introduce un precio válido.","Enter a valid price.","Introdueix un preu vàlid.","Saisissez un prix valide.","Inserisci un prezzo valido.","Introduza um preço válido.","Gib einen gültigen Preis ein."],
+["Revisa el intervalo de precios.","Check the price range.","Revisa l'interval de preus.","Vérifiez la fourchette de prix.","Controlla l'intervallo di prezzo.","Verifica o intervalo de preços.","Überprüfe die Preisspanne."],
 ["Inicio","Home","Inici","Accueil","Home","Início","Start"],
 ["Categorías","Categories","Categories","Catégories","Categorie","Categorias","Kategorien"],
 ["Marcas","Brands","Marques","Marques","Brand","Marcas","Marken"],
