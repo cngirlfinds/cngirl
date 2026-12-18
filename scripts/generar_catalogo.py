@@ -7,8 +7,9 @@ root = Path(__file__).resolve().parents[1]
 folder = root / "data" / "products"
 output = root / "data" / "products.json"
 paths = sorted(folder.glob("*.json"))
-if not paths:
-    raise SystemExit("ERROR: no hay productos; no se reemplaza el catálogo")
+if not output.exists() and not folder.is_dir():
+    raise SystemExit("ERROR: no se encuentra la estructura del catálogo")
+# Se admite un catálogo vacío: las posiciones históricas se conservan como retiradas.
 
 items = {}
 for path in paths:

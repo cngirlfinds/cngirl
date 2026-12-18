@@ -58,9 +58,11 @@ content:
           values:
             - Camisetas
             - Chaquetas
-            - Sudaderas
+            - Sudaderas y jerséis
             - Pantalones
             - Conjuntos
+            - Vestidos y faldas
+            - Ropa interior y baño
             - Zapatillas
             - Botas y botines
             - Zapatos y tacones
@@ -68,8 +70,9 @@ content:
             - Bolsos
             - Joyería
             - Accesorios
-            - Relojes
             - Maletas y equipaje
+            - Perfumes
+            - Electrónica
             - Peluches
             - Figuras
             - Juguetes y coleccionables
