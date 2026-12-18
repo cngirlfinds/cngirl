@@ -1,0 +1,100 @@
+name: Preparar nuevas categorías CN Girl
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: preparar-categorias-cn-girl
+  cancel-in-progress: false
+jobs:
+  preparar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Preparar rama de revisión (no modifica main)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin categorias-cngirl-20261218 >/dev/null 2>&1; then
+            echo 'La rama de revisión ya existe; no se sobrescribe.'
+            exit 1
+          fi
+          git switch -c categorias-cngirl-20261218
+          cat > /tmp/patch_categorias.py <<'PY_PATCH'
+          import json,re,subprocess,sys
+          from pathlib import Path
+          
+          def replace_once(s,old,new):
+              if s.count(old)!=1: raise SystemExit('No se encontró exactamente una coincidencia: '+old[:100])
+              return s.replace(old,new,1)
+          
+          root=Path.cwd()
+          js=root/'script.js'; html=root/'index.html'; cms=root/'.pages.yml'; gen=root/'scripts/generar_catalogo.py'
+          old=['Camisetas','Chaquetas','Sudaderas','Pantalones','Conjuntos','Zapatillas','Botas y botines','Zapatos y tacones','Sandalias y chanclas','Bolsos','Joyería','Accesorios','Relojes','Maletas y equipaje']
+          new=['Camisetas','Chaquetas','Sudaderas y jerséis','Pantalones','Conjuntos','Vestidos y faldas','Ropa interior y baño','Zapatillas','Botas y botines','Zapatos y tacones','Sandalias y chanclas','Bolsos','Joyería','Accesorios','Maletas y equipaje','Perfumes','Electrónica']
+          translations=[
+          ['Sudaderas y jerséis','Hoodies & sweaters','Dessuadores i jerseis','Sweats et pulls','Felpe e maglioni','Sweatshirts e camisolas','Hoodies & Pullover'],
+          ['Joyería','Jewellery','Joieria','Bijoux','Gioielli','Joias','Schmuck'],
+          ['Vestidos y faldas','Dresses & skirts','Vestits i faldilles','Robes et jupes','Vestiti e gonne','Vestidos e saias','Kleider & Röcke'],
+          ['Ropa interior y baño','Underwear & swimwear','Roba interior i bany','Sous-vêtements et maillots','Intimo e costumi da bagno','Roupa interior e de banho','Unterwäsche & Bademode'],
+          ['Perfumes','Perfumes','Perfums','Parfums','Profumi','Perfumes','Parfüms'],
+          ['Electrónica','Electronics','Electrònica','Électronique','Elettronica','Eletrónica','Elektronik']]
+          enc=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
+          s=js.read_text(encoding='utf-8'); s=replace_once(s,'const cats='+enc(old)+';','const cats='+enc(new)+';')
+          for src,tr in [('Sudaderas',translations[0]),('Joyería',translations[1])]:
+              pattern=r'^\["'+re.escape(src)+r'",[^\n]*\],$'
+              s,n=re.subn(pattern,lambda _:enc(tr)+',',s,flags=re.M)
+              if n!=1: raise SystemExit('No se encontró la traducción de '+src)
+          pattern=r'^\["Relojes",[^\n]*\],$'
+          s,n=re.subn(pattern,lambda _:'\n'.join(enc(tr)+',' for tr in translations[2:]),s,flags=re.M)
+          if n!=1: raise SystemExit('No se encontró la traducción de Relojes')
+          s=replace_once(s,'["Joyería","◇"]','["Joyería","◇"]')
+          s=replace_once(s,'["Sudaderas","♧"]','["Sudaderas y jerséis","♧"]')
+          s=replace_once(s,'fetch("data/products.json")','fetch("data/products.json",{cache:"no-cache"})')
+          s=replace_once(s,'):products.length','):products.some(p=>p&&!p._retired&&/^https?:\\/\\//.test(p.url||""))')
+          js.write_text(s,encoding='utf-8')
+          h=html.read_text(encoding='utf-8');h,n=re.subn(r'src="script\.js(?:\?[^"\n]*)?"','src="script.js?v=categorias20261218"',h)
+          if n!=1:raise SystemExit('No se pudo actualizar la versión de script.js')
+          html.write_text(h,encoding='utf-8')
+          c=cms.read_text(encoding='utf-8')
+          for original,replacement in [('Sudaderas','Sudaderas y jerséis'),('Joyería','Joyería')]:
+              c=replace_once(c,'            - '+original+'\n','            - '+replacement+'\n')
+          c=replace_once(c,'            - Relojes\n','')
+          c=replace_once(c,'            - Conjuntos\n','            - Conjuntos\n            - Vestidos y faldas\n            - Ropa interior y baño\n')
+          c=replace_once(c,'            - Maletas y equipaje\n','            - Maletas y equipaje\n            - Perfumes\n            - Electrónica\n')
+          cms.write_text(c,encoding='utf-8')
+          g=gen.read_text(encoding='utf-8');g=replace_once(g,'if not paths:\n    raise SystemExit("ERROR: no hay productos; no se reemplaza el catálogo")','if not output.exists() and not folder.is_dir():\n    raise SystemExit("ERROR: no se encuentra la estructura del catálogo")\n# Se admite un catálogo vacío: las posiciones históricas se conservan como retiradas.')
+          if '_catalogSource' not in g or '_retired' not in g:raise SystemExit('El generador actual no conserva IDs; no se modifica.')
+          gen.write_text(g,encoding='utf-8')
+          # Migrar únicamente archivos de productos que realmente continúan en el CMS.
+          alias={'Sudaderas':'Sudaderas y jerséis','Relojes':'Joyería'}
+          folder=root/'data/products'; changed=0
+          catalog=root/'data/products.json'; previous=json.loads(catalog.read_text(encoding='utf-8'))
+          if previous and not any(isinstance(p,dict) and ('_catalogSource' in p or p.get('_retired')) for p in previous):raise SystemExit('No se pueden garantizar los identificadores históricos')
+          for f in sorted(folder.glob('*.json')):
+              p=json.loads(f.read_text(encoding='utf-8'))
+              if p.get('category') in alias:
+                  p['category']=alias[p['category']];f.write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');changed+=1
+          subprocess.run([sys.executable,str(gen)],check=True)
+          result=json.loads(catalog.read_text(encoding='utf-8'))
+          active=[p for p in result if not p.get('_retired')]
+          assert len(active)==len(list(folder.glob('*.json')))
+          assert len(result)>=len(previous)
+          assert all(p.get('category') not in alias for p in active)
+          for i,p in enumerate(previous):
+              if p.get('_retired'): assert result[i].get('_retired')
+              elif not result[i].get('_retired'): assert p['_catalogSource']==result[i]['_catalogSource']
+          print(f'Categorías actualizadas, {changed} fichas migradas; {len(active)} activos. No se borran imágenes.')
+          PY_PATCH
+          python /tmp/patch_categorias.py
+          node --check script.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- script.js index.html .pages.yml scripts/generar_catalogo.py data
+          git diff --cached --stat
+          git commit -m 'Actualizar categorías y permitir catálogo vacío'
+          git push origin HEAD:refs/heads/categorias-cngirl-20261218
