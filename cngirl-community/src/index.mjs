@@ -28,7 +28,13 @@ async function discord(env,path,opts={}) {
  if(opts.body && typeof opts.body==='string')headers.set('Content-Type','application/json');
  return fetch(API+path,{...opts,headers});
 }
-async function botJSON(env,path,opts={}) {const res=await discord(env,path,opts);if(!res.ok)throw Error('Discord '+res.status+' '+path);return res.status===204?null:res.json();}
+async function botJSON(env,path,opts={}) {const res=await discord(env,path,opts);if(!res.ok){const e=Error('Discord '+res.status+' '+path);e.discordStatus=res.status;throw e;}return res.status===204?null:res.json();}
+function setupError(e,phase) {
+ const status=e.discordStatus;
+ const message=status===401?'Discord rechaza el token del bot (401).':status===403?'El bot no tiene acceso al servidor o los permisos necesarios (403).':status===404?'Discord no encuentra el servidor o el recurso solicitado (404).':status===429?'Discord está limitando temporalmente las peticiones (429).':status?'Discord respondió con un error ('+status+').':'No se pudo completar esta operación.';
+ console.error('setup '+phase, e.message);
+ return errPage(phase+': '+message+' Código de diagnóstico: '+(status||'SETUP-LOCAL')+'.',503);
+}
 async function member(env,id) {
  const r=await discord(env,`/guilds/${env.DISCORD_GUILD_ID}/members/${id}`);
  if(r.status===404)return false;if(!r.ok)throw Error('No se pudo verificar la comunidad');const m=await r.json();return !m.pending;
@@ -140,12 +146,16 @@ async function handler(req,env,ctx){
  if(path==='/setup'&&(req.method==='GET'||req.method==='POST')){
   const s=await session(req,env);
   if(!s)return req.method==='GET'?redirect('/login?next=setup'):errPage('Vuelve a iniciar sesión con Discord.',403);
-  const guild=await botJSON(env,`/guilds/${env.DISCORD_GUILD_ID}`);
+  if(typeof env.DISCORD_BOT_TOKEN!=='string'||!env.DISCORD_BOT_TOKEN.trim())return errPage('Falta el secreto DISCORD_BOT_TOKEN en las variables de producción.',503);
+  if(!/^\d{17,20}$/.test(env.DISCORD_GUILD_ID||''))return errPage('El identificador del servidor de Discord no está configurado correctamente.',503);
+  let guild;
+  try{guild=await botJSON(env,`/guilds/${env.DISCORD_GUILD_ID}`);}catch(e){return setupError(e,'Verificación de propietaria');}
+  if(!guild||typeof guild.owner_id!=='string')return errPage('Discord no devolvió la información de propiedad del servidor.',503);
   if(guild.owner_id!==s.id)return errPage('Solo la propietaria del servidor puede configurar la comunidad.',403);
   if(req.method==='GET')return page(`<h1>Configurar comunidad</h1><p>Identidad de propietaria verificada. Crea los canales de la comunidad y registra el comando.</p><form method="post"><input type="hidden" name="csrf" value="${esc(s.csrf)}"><button>Configurar</button></form>`,'Configuración');
   if(!sameOrigin(req))return errPage('Origen no válido.',403);
   const f=await req.formData();if(!s.csrf||f.get('csrf')!==s.csrf)return errPage('Sesión no válida. Vuelve a abrir la página.',403);
-  const out=await setup(env);return page(`<h1>Configuración completada</h1><p>${out.map(esc).join('<br>')}</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}">Ir a Discord</a>`,'Configuración');
+  let out;try{out=await setup(env);}catch(e){return setupError(e,'Configuración de canales y comandos');}return page(`<h1>Configuración completada</h1><p>${out.map(esc).join('<br>')}</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}">Ir a Discord</a>`,'Configuración');
  }
  if(path==='/login'&&req.method==='GET'){
   if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32||!env.DISCORD_CLIENT_SECRET||!env.DISCORD_BOT_TOKEN)return errPage("La función de solicitudes todavía no está activada.",503);
