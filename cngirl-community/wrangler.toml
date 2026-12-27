@@ -1,0 +1,12 @@
+name = "cngirl-community"
+main = "src/index.mjs"
+compatibility_date = "2026-03-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "cngirl-community"
+database_id = "e7fa1f3a-f7b0-415c-9e07-d7876f1b8b19"
+[vars]
+DISCORD_CLIENT_ID = "1586704308496367701"
+DISCORD_PUBLIC_KEY = "579dcee9048705dda594427374d0f878acbe15fb2f1a39d564903bd53a39adae"
+DISCORD_GUILD_ID = "1586703549293797408"
+DISCORD_INVITE_URL = "https://discord.gg/FAWDf3hyxE"
