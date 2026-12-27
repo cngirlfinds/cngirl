@@ -32,3 +32,6 @@ El token de acceso OAuth de cada usuario se usa para consultar su identidad y no
 Si Discord responde con un error incierto, el estado se marca needs_review y no se reenvía automáticamente para evitar duplicados. Revisar manualmente el canal y el registro en D1. No usar la funcionalidad hasta verificarla de extremo a extremo.
 El plan gratuito tiene límites de CPU, peticiones y almacenamiento. No hay garantía de que el plan gratuito sea suficiente para cualquier volumen; si se alcanza un límite, detener y revisar antes de aprobar cualquier coste.
 Pruebas locales: npm test (Node 20+; no necesita instalar dependencias). Simulan Discord y D1, no sustituyen las pruebas reales. 
+
+## Despliegue conectado a GitHub
+Rama de producción: `cngirl-community-bot`. Directorio raíz: `/cngirl-community`. Comando de despliegue: `npx wrangler deploy`. Mantener las compilaciones de otras ramas desactivadas. Configurar los secretos de ejecución en el Worker después del primer despliegue, no como variables de compilación.
