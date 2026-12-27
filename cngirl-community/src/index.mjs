@@ -137,14 +137,19 @@ async function handler(req,env,ctx){
  const url=new URL(req.url);const origin=url.origin;const path=url.pathname;
  if(path==='/interactions'&&req.method==='POST')return interaction(req,env,ctx);
  if(path==='/health')return json({ok:true});
- if(path==='/setup'&&req.method==='GET')return page('<h1>Configurar comunidad</h1><p>Solo para la propietaria del servidor. Crea los canales de la comunidad y registra el comando.</p><form method="post"><label for="key">Clave de configuración</label><input id="key" type="password" name="key" required><button>Configurar</button></form>','Configuración');
- if(path==='/setup'&&req.method==='POST'){
-  if(!sameOrigin(req))return errPage('Origen no válido.',403);const f=await req.formData();if(!env.SETUP_KEY||f.get('key')!==env.SETUP_KEY)return errPage('Clave no válida.',403);
-  const out=await setup(env);return page(`<h1>Configuración completada</h1><p>${out.map(esc).join('<br>')}</p><p>Elimina la clave SETUP_KEY del servicio para desactivar esta página.</p>`,'Configuración');
+ if(path==='/setup'&&(req.method==='GET'||req.method==='POST')){
+  const s=await session(req,env);
+  if(!s)return req.method==='GET'?redirect('/login?next=setup'):errPage('Vuelve a iniciar sesión con Discord.',403);
+  const guild=await botJSON(env,`/guilds/${env.DISCORD_GUILD_ID}`);
+  if(guild.owner_id!==s.id)return errPage('Solo la propietaria del servidor puede configurar la comunidad.',403);
+  if(req.method==='GET')return page(`<h1>Configurar comunidad</h1><p>Identidad de propietaria verificada. Crea los canales de la comunidad y registra el comando.</p><form method="post"><input type="hidden" name="csrf" value="${esc(s.csrf)}"><button>Configurar</button></form>`,'Configuración');
+  if(!sameOrigin(req))return errPage('Origen no válido.',403);
+  const f=await req.formData();if(!s.csrf||f.get('csrf')!==s.csrf)return errPage('Sesión no válida. Vuelve a abrir la página.',403);
+  const out=await setup(env);return page(`<h1>Configuración completada</h1><p>${out.map(esc).join('<br>')}</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}">Ir a Discord</a>`,'Configuración');
  }
  if(path==='/login'&&req.method==='GET'){
   if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32||!env.DISCORD_CLIENT_SECRET||!env.DISCORD_BOT_TOKEN)return errPage("La función de solicitudes todavía no está activada.",503);
-  const state=random();const signed=await sign({state,exp:now()+600},env.SESSION_SECRET);
+  const state=random();const signed=await sign({state,next:url.searchParams.get('next')==='setup'?'setup':'home',exp:now()+600},env.SESSION_SECRET);
   const auth=new URL('https://discord.com/oauth2/authorize');auth.search=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,redirect_uri:origin+'/callback',response_type:'code',scope:'identify',state}).toString();
   return redirect(auth.toString(),{'Set-Cookie':cookie('cn_state',signed,600)});
  }
@@ -156,7 +161,7 @@ async function handler(req,env,ctx){
   const {access_token}=await exchange.json();const me=await fetch(API+'/users/@me',{headers:{Authorization:'Bearer '+access_token}});if(!me.ok)return errPage('No se pudo identificar tu cuenta.',403);
   const user=await me.json();if(!/^\d{17,20}$/.test(user.id))return errPage('Cuenta no válida.',403);
   const signed=await sign({id:user.id,name:user.global_name||user.username,csrf:random(),exp:now()+3600},env.SESSION_SECRET);
-  const h=new Headers({Location:'/', 'Cache-Control':'no-store'});h.append('Set-Cookie',cookie('cn_session',signed,3600));h.append('Set-Cookie',cookie('cn_state','',0));return new Response(null,{status:303,headers:h});
+  const h=new Headers({Location:saved.next==='setup'?'/setup':'/', 'Cache-Control':'no-store'});h.append('Set-Cookie',cookie('cn_session',signed,3600));h.append('Set-Cookie',cookie('cn_state','',0));return new Response(null,{status:303,headers:h});
  }
  if(path==='/logout')return redirect('/',{'Set-Cookie':cookie('cn_session','',0)});
  if(path==='/solicitar'&&req.method==='POST'){
@@ -168,7 +173,7 @@ async function handler(req,env,ctx){
  }
  if(path==='/'&&req.method==='GET'){
   const s=await session(req,env);
-  if(!s)return page(`<h1>Solicita un producto ♡</h1><p>¿No encuentras lo que buscas? Envíame una foto y buscaré el producto cuando pueda. Es necesario formar parte de nuestra comunidad de Discord.</p><a class="btn" href="/login">Continuar con Discord</a><br><a class="secondary" href="${esc(env.DISCORD_INVITE_URL)}">Unirme a la comunidad</a>`);
+  if(!s)return page(`<h1>Solicita un producto ♡</h1><p>¿No encuentras lo que buscas? Envíame una foto y buscaré el producto. Para solicitarlo, debes pertenecer a nuestra comunidad de Discord.</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}" target="_blank" rel="noopener noreferrer">Unirme a la comunidad</a><br><a class="secondary" href="/login">Ya soy miembro · Continuar con Discord</a>`);
   if(!await member(env,s.id))return page(`<h1>Únete a CNgirl ♡</h1><p>Para enviar solicitudes y recibir los avisos necesitas pertenecer al servidor y completar sus reglas de acceso.</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}" target="_blank" rel="noopener noreferrer">Unirme a Discord</a><br><a class="secondary" href="/">Ya me he unido · comprobar</a>`);
   return requestForm(s);
  }
