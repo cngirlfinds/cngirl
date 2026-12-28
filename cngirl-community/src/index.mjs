@@ -101,6 +101,30 @@ async function interaction(req,env,ctx){
 }
 const commands=[{name:'encontrado',description:'Marca una petición como añadida y avisa a su autor',type:1,default_member_permissions:'32',options:[{name:'solicitud',description:'Código de la solicitud',type:3,required:true},{name:'producto',description:'Nombre del producto añadido',type:3,required:false,max_length:150},{name:'enlace',description:'Enlace HTTPS a la ficha o catálogo',type:3,required:false,max_length:1000}]}];
 const schemaStatements=["CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)", "CREATE TABLE IF NOT EXISTS requests(\n id TEXT PRIMARY KEY,\n user_id TEXT NOT NULL,\n description TEXT NOT NULL DEFAULT '',\n status TEXT NOT NULL CHECK(status IN ('posting','pending','notifying','found','failed','needs_review')),\n created_at INTEGER NOT NULL,\n request_message_id TEXT,\n found_message_id TEXT,\n found_at INTEGER\n)", "CREATE INDEX IF NOT EXISTS requests_user_created ON requests(user_id,created_at)"];
+const categoryStyle={'BIENVENIDA':'INFORMACIÓN','SOLICITUDES':'SOLICITUDES','COMUNIDAD':'COMUNIDAD'};
+const channelStyle={'bienvenida':'👋・bienvenida','normas':'📋・normas','anuncios':'📢・anuncios','productos-solicitados':'🔎・productos-solicitados','productos-encontrados':'📦・productos-encontrados','general':'💬・general','qcs':'📸・quality-checks','hauls':'🛍️・hauls','hallazgos':'🔗・hallazgos','dudas':'❔・dudas'};
+const styleAliases=(name,styled)=>[name,styled].filter(Boolean).map(n=>n.toLowerCase());
+async function applyStyle(env){
+ const channels=await botJSON(env,`/guilds/${env.DISCORD_GUILD_ID}/channels`);
+ const out=[];
+ const stored={ 'productos-solicitados':await getSetting(env,'requests_channel'),'productos-encontrados':await getSetting(env,'found_channel') };
+ async function rename(type,old,name,storedId){
+  const aliases=styleAliases(old,name);
+  const candidates=channels.filter(c=>c.type===type&&(storedId?c.id===storedId:aliases.includes(c.name.toLowerCase())));
+  if(candidates.length!==1){out.push(old+' · no se ha cambiado (no localizado de forma inequívoca)');return;}
+  const c=candidates[0];
+  if(c.name===name){out.push(name+' · ya actualizado');return;}
+  if(channels.some(other=>other.id!==c.id&&other.type===type&&other.name.toLowerCase()===name.toLowerCase())){out.push(old+' · ya existe el nombre de destino');return;}
+  await botJSON(env,`/channels/${c.id}`,{method:'PATCH',body:JSON.stringify({name})});
+  c.name=name;out.push(name+' · actualizado');
+ }
+ for(const [old,name] of Object.entries(categoryStyle))await rename(4,old,name);
+ for(const [old,name] of Object.entries(channelStyle)){
+  if(Object.hasOwn(stored,old)&&!stored[old]){out.push(old+' · no configurado');continue;}
+  await rename(0,old,name,stored[old]);
+ }
+ return out;
+}
 async function setup(env){
  const guild=env.DISCORD_GUILD_ID;
  await env.DB.batch(schemaStatements.map(sql=>env.DB.prepare(sql)));
@@ -117,13 +141,13 @@ async function setup(env){
  if((deny&2048n)===0n)throw Error('El bot necesita permiso para enviar mensajes.');
  const overwrites=[{id:guild,type:0,allow:allow.toString(),deny:deny.toString()},{id:bot.id,type:1,allow:botAllow.toString(),deny:'0'}];
  async function category(name){
-  let c=channels.find(c=>c.type===4&&c.name===name);
+  let c=channels.find(c=>c.type===4&&styleAliases(name,categoryStyle[name]).includes(c.name.toLowerCase()));
   if(!c){c=await botJSON(env,`/guilds/${guild}/channels`,{method:'POST',body:JSON.stringify({name,type:4})});channels.push(c);out.push(name+' creada');}
   return c.id;
  }
  async function channel(parent,name,topic,readOnly,setting){
   if(setting){const existing=await getSetting(env,setting);if(existing&&channels.some(c=>c.id===existing)){out.push(name+' ya configurado');return;}}
-  const same=channels.find(c=>c.type===0&&c.name===name);
+  const same=channels.find(c=>c.type===0&&styleAliases(name,channelStyle[name]).includes(c.name.toLowerCase()));
   if(same){if(setting)throw Error('Ya existe #'+name+'. Revisa sus permisos antes de continuar.');return;}
   const ch=await botJSON(env,`/guilds/${guild}/channels`,{method:'POST',body:JSON.stringify({name,type:0,parent_id:parent,topic,...(readOnly?{permission_overwrites:overwrites}:{})})});
   channels.push(ch);if(setting)await setSetting(env,setting,ch.id);out.push('#'+name+' creado');
@@ -143,23 +167,26 @@ async function handler(req,env,ctx){
  const url=new URL(req.url);const origin=url.origin;const path=url.pathname;
  if(path==='/interactions'&&req.method==='POST')return interaction(req,env,ctx);
  if(path==='/health')return json({ok:true});
- if(path==='/setup'&&(req.method==='GET'||req.method==='POST')){
+ if((path==='/setup'||path==='/estilo')&&(req.method==='GET'||req.method==='POST')){
+  const styling=path==='/estilo';
   const s=await session(req,env);
-  if(!s)return req.method==='GET'?redirect('/login?next=setup'):errPage('Vuelve a iniciar sesión con Discord.',403);
+  if(!s)return req.method==='GET'?redirect('/login?next='+(styling?'style':'setup')):errPage('Vuelve a iniciar sesión con Discord.',403);
   if(typeof env.DISCORD_BOT_TOKEN!=='string'||!env.DISCORD_BOT_TOKEN.trim())return errPage('Falta el secreto DISCORD_BOT_TOKEN en las variables de producción.',503);
   if(!/^\d{17,20}$/.test(env.DISCORD_GUILD_ID||''))return errPage('El identificador del servidor de Discord no está configurado correctamente.',503);
   let guild;
   try{guild=await botJSON(env,`/guilds/${env.DISCORD_GUILD_ID}`);}catch(e){return setupError(e,'Verificación de propietaria');}
   if(!guild||typeof guild.owner_id!=='string')return errPage('Discord no devolvió la información de propiedad del servidor.',503);
   if(guild.owner_id!==s.id)return errPage('Solo la propietaria del servidor puede configurar la comunidad.',403);
+  if(req.method==='GET'&&styling)return page(`<h1>Personalizar Discord</h1><p>Actualiza los nombres de los canales de CNgirl con emojis y puntitos, sin borrar mensajes ni cambiar permisos.</p><p>${Object.values(channelStyle).map(esc).join('<br>')}</p><form method="post"><input type="hidden" name="csrf" value="${esc(s.csrf)}"><button>Aplicar estilo</button></form>`,'Personalizar Discord');
   if(req.method==='GET')return page(`<h1>Configurar comunidad</h1><p>Identidad de propietaria verificada. Crea los canales de la comunidad y registra el comando.</p><form method="post"><input type="hidden" name="csrf" value="${esc(s.csrf)}"><button>Configurar</button></form>`,'Configuración');
   if(!sameOrigin(req))return errPage('Origen no válido.',403);
   const f=await req.formData();if(!s.csrf||f.get('csrf')!==s.csrf)return errPage('Sesión no válida. Vuelve a abrir la página.',403);
+  if(styling){let out;try{out=await applyStyle(env);}catch(e){return setupError(e,'Personalización de canales (puedes volver a aplicar el estilo sin duplicarlos)');}return page(`<h1>Resultado de personalización</h1><p>${out.map(esc).join('<br>')}</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}">Ir a Discord</a>`,'Personalizar Discord');}
   let out;try{out=await setup(env);}catch(e){return setupError(e,'Configuración de canales y comandos');}return page(`<h1>Configuración completada</h1><p>${out.map(esc).join('<br>')}</p><a class="btn" href="${esc(env.DISCORD_INVITE_URL)}">Ir a Discord</a>`,'Configuración');
  }
  if(path==='/login'&&req.method==='GET'){
   if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32||!env.DISCORD_CLIENT_SECRET||!env.DISCORD_BOT_TOKEN)return errPage("La función de solicitudes todavía no está activada.",503);
-  const state=random();const signed=await sign({state,next:url.searchParams.get('next')==='setup'?'setup':'home',exp:now()+600},env.SESSION_SECRET);
+  const state=random();const signed=await sign({state,next:['setup','style'].includes(url.searchParams.get('next'))?url.searchParams.get('next'):'home',exp:now()+600},env.SESSION_SECRET);
   const auth=new URL('https://discord.com/oauth2/authorize');auth.search=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,redirect_uri:origin+'/callback',response_type:'code',scope:'identify',state}).toString();
   return redirect(auth.toString(),{'Set-Cookie':cookie('cn_state',signed,600)});
  }
@@ -171,7 +198,7 @@ async function handler(req,env,ctx){
   const {access_token}=await exchange.json();const me=await fetch(API+'/users/@me',{headers:{Authorization:'Bearer '+access_token}});if(!me.ok)return errPage('No se pudo identificar tu cuenta.',403);
   const user=await me.json();if(!/^\d{17,20}$/.test(user.id))return errPage('Cuenta no válida.',403);
   const signed=await sign({id:user.id,name:user.global_name||user.username,csrf:random(),exp:now()+3600},env.SESSION_SECRET);
-  const h=new Headers({Location:saved.next==='setup'?'/setup':'/', 'Cache-Control':'no-store'});h.append('Set-Cookie',cookie('cn_session',signed,3600));h.append('Set-Cookie',cookie('cn_state','',0));return new Response(null,{status:303,headers:h});
+  const h=new Headers({Location:saved.next==='setup'?'/setup':saved.next==='style'?'/estilo':'/', 'Cache-Control':'no-store'});h.append('Set-Cookie',cookie('cn_session',signed,3600));h.append('Set-Cookie',cookie('cn_state','',0));return new Response(null,{status:303,headers:h});
  }
  if(path==='/logout')return redirect('/',{'Set-Cookie':cookie('cn_session','',0)});
  if(path==='/solicitar'&&req.method==='POST'){
